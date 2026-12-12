@@ -3,7 +3,7 @@
   "pattern": [
     "ACA",
     "CAC",
-    " S "
+    "BPY"
   ],
   "key": {
     "A": {
@@ -12,9 +12,20 @@
     "C": {
       "item": "minecraft:spruce_planks"
     },
-    "S": {
-      "item": "minecraft:stick"
-    }
+    "B": {
+      "item": "minecraft:black_dye"
+    },
+    "P": {
+      "tag": "minecraft:planks"
+    },
+    "Y": [
+      {
+        "item": "minecraft:yellow_dye"
+      },
+      {
+        "item": "minecraft:white_dye"
+      }
+    ]
   },
   "result": {
     "id": "boardgames_for_minecraft:chess_table",

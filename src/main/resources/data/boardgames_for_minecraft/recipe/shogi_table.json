@@ -2,13 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "PPP",
-    "SGS",
-    "S S"
+    "PPP",
+    "BPR"
   ],
   "key": {
-    "P": { "item": "minecraft:birch_planks" },
-    "S": { "item": "minecraft:stick" },
-    "G": { "item": "minecraft:gold_nugget" }
+    "P": {
+      "item": "minecraft:birch_planks"
+    },
+    "B": {
+      "item": "minecraft:black_dye"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    }
   },
   "result": {
     "id": "boardgames_for_minecraft:shogi_table",

@@ -2,13 +2,19 @@
   "type": "minecraft:crafting_shaped",
   "pattern": [
     "PPP",
-    "SRS",
-    "S S"
+    "PPP",
+    "BPR"
   ],
   "key": {
-    "P": { "item": "minecraft:dark_oak_planks" },
-    "S": { "item": "minecraft:stick" },
-    "R": { "item": "minecraft:red_dye" }
+    "P": {
+      "item": "minecraft:dark_oak_planks"
+    },
+    "B": {
+      "item": "minecraft:black_dye"
+    },
+    "R": {
+      "item": "minecraft:red_dye"
+    }
   },
   "result": {
     "id": "boardgames_for_minecraft:xiangqi_table",
