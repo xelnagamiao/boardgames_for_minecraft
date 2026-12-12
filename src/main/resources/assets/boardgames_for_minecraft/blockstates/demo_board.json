@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "boardgames_for_minecraft:block/demo_board", "y": 180 },
+    "facing=south": { "model": "boardgames_for_minecraft:block/demo_board" },
+    "facing=west":  { "model": "boardgames_for_minecraft:block/demo_board", "y": 90 },
+    "facing=east":  { "model": "boardgames_for_minecraft:block/demo_board", "y": 270 }
+  }
+}

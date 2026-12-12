@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cn.salasasa.boardgames.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["FurnitureCollisionMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

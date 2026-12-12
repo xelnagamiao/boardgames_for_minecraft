@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "boardgames_for_minecraft",
+  "version": "${version}",
+  "name": "Boardgames for Minecraft",
+  "description": "In-world 3D & 2D Shogi, Xiangqi (Chinese Chess), Chess, Go, and Gomoku tables for Minecraft.",
+  "authors": [
+    "Salasasa"
+  ],
+  "contact": {
+    "homepage": "https://salasasa.cn"
+  },
+  "license": "MIT",
+  "icon": "assets/boardgames_for_minecraft/icon.png",
+  "environment": "*",
+  "mixins": ["boardgames_furniture.mixins.json", "boardgames_for_minecraft.mixins.json"],
+  "entrypoints": {
+    "main": [
+      "cn.salasasa.boardgames.BoardGamesMod"
+    ],
+    "client": [
+      "cn.salasasa.boardgames.client.BoardGamesClient"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": ">=${fabric_api_version}"
+  }
+}

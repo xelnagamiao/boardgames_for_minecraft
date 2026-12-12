@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ACA",
+    "CAC",
+    " S "
+  ],
+  "key": {
+    "A": {
+      "item": "minecraft:birch_planks"
+    },
+    "C": {
+      "item": "minecraft:spruce_planks"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    }
+  },
+  "result": {
+    "id": "boardgames_for_minecraft:chess_table",
+    "count": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "SGS",
+    "S S"
+  ],
+  "key": {
+    "P": { "item": "minecraft:birch_planks" },
+    "S": { "item": "minecraft:stick" },
+    "G": { "item": "minecraft:gold_nugget" }
+  },
+  "result": {
+    "id": "boardgames_for_minecraft:shogi_table",
+    "count": 1
+  }
+}

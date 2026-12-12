@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "boardgames_for_minecraft:block/xiangqi_table", "y": 180 },
+    "facing=south": { "model": "boardgames_for_minecraft:block/xiangqi_table" },
+    "facing=west":  { "model": "boardgames_for_minecraft:block/xiangqi_table", "y": 90 },
+    "facing=east":  { "model": "boardgames_for_minecraft:block/xiangqi_table", "y": 270 }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "boardgames_for_minecraft:shogi_table",
+    "boardgames_for_minecraft:xiangqi_table",
+    "boardgames_for_minecraft:go_table"
+  ]
+}

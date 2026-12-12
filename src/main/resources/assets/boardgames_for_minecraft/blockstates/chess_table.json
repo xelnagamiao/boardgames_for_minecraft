@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "boardgames_for_minecraft:block/chess_table"
+    }
+  }
+}

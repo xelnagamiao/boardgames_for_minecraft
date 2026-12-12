@@ -1,0 +1,25 @@
+{
+  "parent": "boardgames_for_minecraft:block/xiangqi_table",
+  "textures": {
+    "top": "boardgames_for_minecraft:item/xiangqi_table"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        3.4,
+        0
+      ],
+      "scale": [
+        0.56,
+        0.56,
+        0.56
+      ]
+    }
+  }
+}

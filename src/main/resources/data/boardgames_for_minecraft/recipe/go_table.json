@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP",
+    "B W",
+    "S S"
+  ],
+  "key": {
+    "P": { "item": "minecraft:oak_planks" },
+    "S": { "item": "minecraft:stick" },
+    "B": { "item": "minecraft:black_dye" },
+    "W": { "item": "minecraft:white_dye" }
+  },
+  "result": {
+    "id": "boardgames_for_minecraft:go_table",
+    "count": 1
+  }
+}

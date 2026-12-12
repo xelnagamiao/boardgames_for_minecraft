@@ -1,0 +1,25 @@
+{
+  "parent": "boardgames_for_minecraft:block/shogi_table",
+  "textures": {
+    "top": "boardgames_for_minecraft:item/shogi_table"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        2.5,
+        0
+      ],
+      "scale": [
+        0.71,
+        0.71,
+        0.71
+      ]
+    }
+  }
+}

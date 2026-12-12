@@ -1,0 +1,8 @@
+{
+  "sources": [
+    {"type": "single", "resource": "boardgames_for_minecraft:go/go_board_19"},
+    {"type": "single", "resource": "boardgames_for_minecraft:shogi/shogi_board"},
+    {"type": "single", "resource": "boardgames_for_minecraft:xiangqi/xiangqi_board"},
+    {"type": "single", "resource": "boardgames_for_minecraft:go/goke_wood"}
+  ]
+}

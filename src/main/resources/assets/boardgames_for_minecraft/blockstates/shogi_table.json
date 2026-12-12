@@ -1,0 +1,9 @@
+{
+  "variants": {
+    "facing=north,mounted=false": { "model": "boardgames_for_minecraft:block/shogi_table", "y": 180 },
+    "facing=south,mounted=false": { "model": "boardgames_for_minecraft:block/shogi_table" },
+    "facing=west,mounted=false":  { "model": "boardgames_for_minecraft:block/shogi_table", "y": 90 },
+    "facing=east,mounted=false":  { "model": "boardgames_for_minecraft:block/shogi_table", "y": 270 },
+    "mounted=true": { "model": "boardgames_for_minecraft:block/shogi_table_mounted" }
+  }
+}

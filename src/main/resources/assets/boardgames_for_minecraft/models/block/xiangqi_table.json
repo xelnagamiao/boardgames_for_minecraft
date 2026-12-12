@@ -1,0 +1,22 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/dark_oak_planks",
+    "top": "minecraft:block/stripped_dark_oak_log",
+    "side": "minecraft:block/dark_oak_planks"
+  },
+  "elements": [
+    {
+      "from": [-1.2, 0.0, -1.2],
+      "to": [17.2, 1.5, 17.2],
+      "faces": {
+        "up":    { "uv": [0, 0, 16, 16], "texture": "#top" },
+        "down":  { "uv": [0, 0, 16, 16], "texture": "#side" },
+        "north": { "uv": [0, 0, 16, 2],  "texture": "#side" },
+        "south": { "uv": [0, 0, 16, 2],  "texture": "#side" },
+        "west":  { "uv": [0, 0, 16, 2],  "texture": "#side" },
+        "east":  { "uv": [0, 0, 16, 2],  "texture": "#side" }
+      }
+    }
+  ]
+}

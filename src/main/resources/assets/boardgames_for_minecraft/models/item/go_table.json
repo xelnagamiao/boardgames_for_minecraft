@@ -1,0 +1,25 @@
+{
+  "parent": "boardgames_for_minecraft:block/go_table",
+  "textures": {
+    "top": "boardgames_for_minecraft:go/go_board_19"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        30,
+        225,
+        0
+      ],
+      "translation": [
+        0,
+        1.6,
+        0
+      ],
+      "scale": [
+        0.49,
+        0.49,
+        0.49
+      ]
+    }
+  }
+}
