@@ -912,19 +912,35 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                                     MultiBufferSource buffers, int light) {
         var type = be.getGameType();
         float age = be.openingElapsed(partialTick);
-        if (be.isGuessingFirst()) return;
-        if (type.isGoFamily()) {
-            var stones = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
-            for (int i = 0; i < be.openingGuess(); i++)
-                drawGoStoneMesh(stones, poses.last().pose(), 0.44f + i * 0.12f, 0.72f, 0.052f, true, 255, light, 2);
+        if (be.isGuessingFirst()) {
+            GoBowls.drawLid(poses, buffers, light);
+            return;
         }
-        int count = type.isGoFamily() ? be.openingFaces() : type == BoardGameType.SHOGI ? 5 : 1;
+        if (type.isGoFamily()) {
+            // Use playing dimensions on every board. Reveal in two rows without tossing or scaling.
+            var stones = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
+            float radius = pieceRadius(type);
+            float spacing = radius * 2.25f;
+            for (int i = 0; i < be.openingFaces(); i++) {
+                int row = i / 5;
+                int inRow = Math.min(5, be.openingFaces() - row * 5);
+                float x = .5f + (i % 5 - (inRow - 1) * .5f) * spacing;
+                drawGoStoneMesh(stones, poses.last().pose(), x, .5f + (row - .75f) * spacing,
+                        radius * .986f, false, 255, light, 1);
+            }
+            for (int i = 0; i < be.openingGuess(); i++) {
+                float x = .5f + (i - (be.openingGuess() - 1) * .5f) * spacing;
+                drawGoStoneMesh(stones, poses.last().pose(), x, .5f + 1.75f * spacing, radius, true, 255, light, 1);
+            }
+            return;
+        }
+        int count = type == BoardGameType.SHOGI ? 5 : 1;
         for (int i = 0; i < count; i++) {
             float t = Math.clamp((age - i * 1.4f) / 26f, 0f, 1f);
             float x = count == 1 ? 0.5f : 0.5f + (i % 4 - (Math.min(count, 4) - 1) * 0.5f) * 0.14f;
             float z = count <= 4 ? 0.5f : 0.43f + i / 4 * 0.14f;
             poses.pushPose();
-            poses.translate(x, Math.sin(t * Math.PI) * 0.26, z);
+            poses.translate(x, Math.sin(t * Math.PI) * 0.26 + (type == BoardGameType.CHESS ? .085 * .215 + .002 : 0), z);
             poses.mulPose(Axis.XP.rotationDegrees(720f * t));
             var matrix = poses.last().pose();
             if (type == BoardGameType.SHOGI) {
@@ -932,10 +948,17 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                         ? ShogiEngine.PAWN : ShogiEngine.PAWN + ShogiEngine.PROMOTE_OFFSET;
                 drawDisplayPiece(buffers, matrix, type, pawn, 0.055f, light);
             } else if (type == BoardGameType.CHESS) {
-                drawDisplayPiece(buffers, matrix, type, ChessEngine.KING, 0.085f, light);
+                float radius = .085f;
+                float halfHeight = radius * .215f;
+                int face = be.physicalSeatFor(0) == 0 ? ChessEngine.KING : -ChessEngine.KING;
+                // Rotate about the mid-plane. Each side has its own outward-facing king.
+                poses.translate(0, -halfHeight, 0);
+                drawDisplayPiece(buffers, matrix, type, face, radius, light);
+                poses.mulPose(Axis.XP.rotationDegrees(180));
+                drawChessDiscFace(buffers, poses.last().pose(), -face, 0, 0, radius, 0, light, false);
             } else {
                 drawGoStoneMesh(buffers.getBuffer(RenderType.entitySolid(WHITE_TEX)), matrix, 0, 0,
-                        0.052f, type.isGomoku(), 255, light, 2);
+                        pieceRadius(type), be.physicalSeatFor(0) == 0, 255, light, 2);
             }
             poses.popPose();
         }

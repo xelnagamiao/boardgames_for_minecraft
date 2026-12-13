@@ -5,8 +5,10 @@ import java.util.random.RandomGenerator;
 /** The revealed pieces and the physical seat that receives the first-moving colour. */
 public record OpeningDraw(int firstSeat, int faces) {
     public static final int REVEAL_TICKS = 68;
+    public static final int MAX_NIGIRI = 10;
 
     public static OpeningDraw nigiri(int whiteCount, boolean guessOdd) {
+        if (whiteCount < 1 || whiteCount > MAX_NIGIRI) throw new IllegalArgumentException("Invalid stone count");
         return new OpeningDraw(((whiteCount & 1) != 0) == guessOdd ? 1 : 0, whiteCount);
     }
 

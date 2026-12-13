@@ -9,6 +9,7 @@ import cn.salasasa.boardgames.engine.BoardGameEngine;
 import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.engine.BoardMove;
 import cn.salasasa.boardgames.engine.BoardState;
+import cn.salasasa.boardgames.engine.OpeningDraw;
 import cn.salasasa.boardgames.engine.go.GoGomokuEngine;
 import cn.salasasa.boardgames.engine.shogi.ShogiEngine;
 import cn.salasasa.boardgames.engine.chess.ChessEngine;
@@ -66,6 +67,7 @@ public class BoardTableScreen extends Screen {
     private Button undoBtn;
     private Button resetBtn;
     private Button modeDropBtn;
+    private final Button[] stoneCounts = new Button[OpeningDraw.MAX_NIGIRI];
     private Button openingStartBtn, guessOddBtn, guessEvenBtn;
     private Button estimateBtn;
     private Button chessDrawBtn;
@@ -227,12 +229,24 @@ public class BoardTableScreen extends Screen {
         } else {
             rightBot = 44;
         }
+        int openingY = openingButtonsY();
+        for (int i = 0; i < stoneCounts.length; i++) {
+            String count = Integer.toString(i + 1);
+            stoneCounts[i] = addRenderableWidget(Button.builder(Component.literal(count),
+                    b -> sendAction("OPENING_COUNT", count))
+                    .bounds(width / 2 - 69 + (i % 5) * 28, openingY + i / 5 * 20, 26, 18).build());
+            stoneCounts[i].visible = false;
+        }
         guessOddBtn = addRenderableWidget(Button.builder(tr("opening.odd"), b -> sendAction("OPENING_GUESS", "odd"))
-                .bounds(width / 2 - 72, height / 2 + 14, 68, 18).build());
+                .bounds(width / 2 - 72, openingY, 68, 18).build());
         guessEvenBtn = addRenderableWidget(Button.builder(tr("opening.even"), b -> sendAction("OPENING_GUESS", "even"))
-                .bounds(width / 2 + 4, height / 2 + 14, 68, 18).build());
+                .bounds(width / 2 + 4, openingY, 68, 18).build());
         guessOddBtn.visible = false;
         guessEvenBtn.visible = false;
+    }
+
+    private int openingButtonsY() {
+        return Math.min(height - 46, height / 2 + height / 8 + 18);
     }
 
     private Component modeDropdownLabel(BoardGameType type) {
@@ -327,7 +341,13 @@ public class BoardTableScreen extends Screen {
         openingStartBtn.visible = be.canStartOpening(seat);
         leftTop = leftBot - (openingStartBtn.visible ? 59 : 41);
         boolean isGuesser = seat >= 0 && seat == be.openingGuesser();
-        guessOddBtn.visible = guessEvenBtn.visible = be.isGuessingFirst() && isGuesser;
+        boolean picker = be.isChoosingCount() && seat >= 0 && !isGuesser;
+        for (Button count : stoneCounts) count.visible = picker;
+        guessOddBtn.visible = guessEvenBtn.visible = be.isGuessingFirst() && !be.isChoosingCount() && isGuesser;
+        if (deciding) {
+            modeDropdownOpen = false;
+            confirmResetOpen = false;
+        }
         boolean incomingReq = hasIncomingRequest(be, seat);
         GoGomokuEngine go = (be.getEngine() instanceof GoGomokuEngine ge) ? ge : null;
         boolean scoring = go != null && go.isScoringMode();
@@ -409,10 +429,11 @@ public class BoardTableScreen extends Screen {
 
         // Render widgets (buttons)
         if (be.isGuessingFirst()) {
-            Component hint = tr(isGuesser ? "opening.guess" : "opening.wait_guess");
-            int cx = width / 2, cy = height / 2;
+            Component hint = be.isChoosingCount() ? tr(picker ? "opening.choose" : "opening.wait_choose")
+                    : tr(isGuesser ? "opening.guess" : "opening.wait_guess");
+            int cx = width / 2, cy = openingButtonsY() - 14;
             int extent = Math.max(78, font.width(hint) / 2 + 9);
-            g.fill(cx - extent, cy - 9, cx + extent, cy + (isGuesser ? 37 : 14), 0xE51C1510);
+            g.fill(cx - extent, cy - 9, cx + extent, cy + (picker ? 57 : guessOddBtn.visible ? 37 : 14), 0xE51C1510);
             g.drawCenteredString(font, hint, cx, cy, 0xFFFFE0A3);
         } else if (deciding && be.openingElapsed(partialTick) > 36) {
             String first = be.getSeatName(be.physicalSeatFor(0));
@@ -650,6 +671,12 @@ public class BoardTableScreen extends Screen {
         BoardState state = be.getBoardState();
         refreshMoveSelection(state);
         int seat = mySeat(be);
+
+        if (be.isDecidingFirst()) {
+            for (Button count : stoneCounts) if (count.mouseClicked(mouseX, mouseY, button)) return true;
+            if (!guessOddBtn.mouseClicked(mouseX, mouseY, button)) guessEvenBtn.mouseClicked(mouseX, mouseY, button);
+            return true;
+        }
 
         // 1. Incoming opponent consent popup (Agree / Decline)
         if (hasIncomingRequest(be, seat) && !confirmResetOpen) {

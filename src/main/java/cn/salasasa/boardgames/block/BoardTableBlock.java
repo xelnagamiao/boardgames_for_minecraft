@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -164,6 +165,11 @@ public class BoardTableBlock extends BaseEntityBlock {
                 level.setBlockAndUpdate(pos, supportedState);
                 state = supportedState;
             }
+            if (!oldState.is(this) && !state.getValue(MOUNTED)) {
+                // Seats occupy the two ends. The bowls, piece stands and overhanging boards
+                // also extend into the cells on either side.
+                for (Direction side : Direction.Plane.HORIZONTAL) clearBoardSpace(level, pos.relative(side));
+            }
             if (state.getValue(MOUNTED) && level.getBlockEntity(pos) instanceof BoardGameBlockEntity be) {
                 be.removeLinkedSeats();
             }
@@ -175,6 +181,15 @@ public class BoardTableBlock extends BaseEntityBlock {
             if (level.getBlockEntity(pos) instanceof BoardGameBlockEntity be) {
                 be.ensureZabutons();
             }
+        }
+    }
+
+    private static void clearBoardSpace(Level level, BlockPos pos) {
+        if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)) return;
+        BlockState cover = level.getBlockState(pos);
+        if (cover.is(Blocks.SNOW) || cover.is(Blocks.SHORT_GRASS) || cover.is(Blocks.TALL_GRASS)
+                || cover.is(Blocks.FERN) || cover.is(Blocks.LARGE_FERN)) {
+            level.removeBlock(pos, false);
         }
     }
 

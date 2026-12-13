@@ -49,6 +49,8 @@ public class BoardGameBlockEntity extends BlockEntity {
     private int firstSeat;
     private boolean openingDecided;
     private boolean guessing;
+    // Only the phase and the assigned seats travel to the client until both players commit.
+    private boolean choosingCount;
     private int hiddenWhiteCount;
     private int openingGuess;
     private int openingGuesser = -1;
@@ -102,6 +104,8 @@ public class BoardGameBlockEntity extends BlockEntity {
 
     public boolean isGuessingFirst() { return guessing; }
 
+    public boolean isChoosingCount() { return choosingCount; }
+
     public boolean isDecidingFirst() {
         return guessing || level != null && openingEnd > level.getGameTime();
     }
@@ -113,7 +117,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     public boolean canStartOpening(int physicalSeat) {
         BoardState state = getBoardState();
         return physicalSeat >= 0 && getSeatUuid(physicalSeat) != null
-                && !openingDecided && !guessing && openingEnd == 0
+                && pendingRequestType.isEmpty() && !openingDecided && !guessing && openingEnd == 0
                 && state.moveCount == 0 && state.winner < 0
                 && gameType != BoardGameType.XIANGQI
                 && !(engine instanceof GoGomokuEngine go && go.isScoringMode());
@@ -201,7 +205,7 @@ public class BoardGameBlockEntity extends BlockEntity {
         }
         if (changed) {
             if (guessing) {
-                guessing = false;
+                guessing = choosingCount = false;
                 openingGuesser = -1;
                 hiddenWhiteCount = 0;
             }
@@ -338,8 +342,10 @@ public class BoardGameBlockEntity extends BlockEntity {
         if (level == null || level.isClientSide || !canStartOpening(starterSeat)) return;
         if (gameType.isGoFamily()) {
             guessing = true;
-            hiddenWhiteCount = ThreadLocalRandom.current().nextInt(2, 10);
-            openingGuesser = getSeatUuid(1 - starterSeat) == null ? starterSeat : 1 - starterSeat;
+            choosingCount = getSeatUuid(1 - starterSeat) != null;
+            var random = ThreadLocalRandom.current();
+            openingGuesser = choosingCount ? random.nextInt(2) : starterSeat;
+            hiddenWhiteCount = choosingCount ? 0 : random.nextInt(1, OpeningDraw.MAX_NIGIRI + 1);
         } else {
             revealOpening(OpeningDraw.toss(gameType, ThreadLocalRandom.current()));
         }
@@ -347,7 +353,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     }
 
     private void revealOpening(OpeningDraw draw) {
-        guessing = false;
+        guessing = choosingCount = false;
         openingGuess = 0;
         hiddenWhiteCount = 0;
         openingDecided = true;
@@ -365,7 +371,8 @@ public class BoardGameBlockEntity extends BlockEntity {
         }
         boardSnapshot = null;
         openingDecided = false;
-        guessing = false;
+        guessing = choosingCount = false;
+        hiddenWhiteCount = openingGuess = openingFaces = 0;
         firstSeat = 0;
         openingEnd = 0;
         openingGuesser = -1;
@@ -375,13 +382,21 @@ public class BoardGameBlockEntity extends BlockEntity {
         if (level == null || level.isClientSide) return;
         if (player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > 64.0) return;
 
-        if (isDecidingFirst() && !action.equals("STAND") && !action.equals("SIT") && !action.equals("OPENING_GUESS"))
+        if (isDecidingFirst() && !action.equals("STAND") && !action.equals("SIT")
+                && !action.equals("OPENING_GUESS") && !action.equals("OPENING_COUNT"))
             return;
 
         switch (action) {
             case "OPENING_START" -> beginOpening(player);
+            case "OPENING_COUNT" -> {
+                if (!guessing || !choosingCount || findSeatOf(player.getUUID()) != 1 - openingGuesser
+                        || !arg.matches("[1-9]|10")) return;
+                hiddenWhiteCount = Integer.parseInt(arg);
+                choosingCount = false;
+                syncToClients();
+            }
             case "OPENING_GUESS" -> {
-                if (!guessing || findSeatOf(player.getUUID()) != openingGuesser || !List.of("odd", "even").contains(arg)) return;
+                if (!guessing || choosingCount || findSeatOf(player.getUUID()) != openingGuesser || !List.of("odd", "even").contains(arg)) return;
                 boolean odd = "odd".equals(arg);
                 revealOpening(OpeningDraw.nigiriForGuesser(hiddenWhiteCount, odd, openingGuesser));
                 openingGuess = odd ? 1 : 2;
@@ -689,6 +704,8 @@ public class BoardGameBlockEntity extends BlockEntity {
         firstSeat = tag.getInt("FirstSeat") & 1;
         openingDecided = tag.getBoolean("OpeningDecided");
         guessing = tag.getBoolean("OpeningGuess");
+        choosingCount = guessing && tag.getBoolean("ChoosingCount");
+        hiddenWhiteCount = 0;
         openingFaces = tag.getInt("OpeningFaces");
         openingGuess = tag.getInt("OpeningGuessCount");
         openingGuesser = tag.contains("OpeningGuesser") ? tag.getInt("OpeningGuesser") : (guessing ? 1 : -1);
@@ -700,6 +717,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = saveWithoutMetadata(registries);
         tag.putBoolean("OpeningGuess", guessing);
+        tag.putBoolean("ChoosingCount", choosingCount);
         tag.putInt("OpeningFaces", openingFaces);
         tag.putInt("OpeningGuessCount", openingGuess);
         tag.putInt("OpeningGuesser", openingGuesser);

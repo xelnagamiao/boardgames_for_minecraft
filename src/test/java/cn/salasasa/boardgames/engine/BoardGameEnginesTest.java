@@ -59,6 +59,19 @@ class BoardGameEnginesTest {
     }
 
     @Test
+    void nigiriAwardsBlackForCorrectParityAtEitherSeat() {
+        for (int count = 1; count <= 10; count++) {
+            for (int seat = 0; seat < 2; seat++) {
+                boolean odd = count % 2 != 0;
+                assertEquals(new OpeningDraw(seat, count), OpeningDraw.nigiriForGuesser(count, odd, seat));
+                assertEquals(new OpeningDraw(1 - seat, count), OpeningDraw.nigiriForGuesser(count, !odd, seat));
+            }
+        }
+        assertThrows(IllegalArgumentException.class, () -> OpeningDraw.nigiri(0, false));
+        assertThrows(IllegalArgumentException.class, () -> OpeningDraw.nigiri(11, true));
+    }
+
+    @Test
     void firstPlayerDrawUsesGuessAndMajorityOfFivePawns() {
         assertEquals(1, OpeningDraw.nigiri(7, true).firstSeat());
         assertEquals(1, OpeningDraw.nigiri(8, false).firstSeat());

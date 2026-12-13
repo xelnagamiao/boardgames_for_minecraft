@@ -33,6 +33,14 @@ final class GoBowls {
             new Ring(0.050f, 0.052f, 136), new Ring(0, 0.052f, 136)
     };
 
+    private static final Ring[] LID = {
+            new Ring(0, 0, 145), new Ring(.141f, 0, 162), new Ring(.151f, .006f, 192),
+            new Ring(.151f, .018f, 216), new Ring(.147f, .023f, 250), new Ring(.141f, .025f, 196),
+            new Ring(.137f, .030f, 229), new Ring(.113f, .044f, 248), new Ring(.070f, .057f, 255),
+            new Ring(.026f, .061f, 253), new Ring(.020f, .066f, 210), new Ring(.021f, .073f, 222),
+            new Ring(.017f, .078f, 255), new Ring(0, .078f, 249)
+    };
+
     private record Stone(float x, float y, float z, float radius, float tiltX, float tiltZ) {}
 
     private static final Stone[] STONES = {
@@ -67,7 +75,7 @@ final class GoBowls {
                      boolean black, boolean detailed, int light) {
         pose.pushPose();
         pose.translate(x, y, z);
-        drawWood(buffers.getBuffer(RenderType.entitySolid(WOOD)), pose.last().pose(), detailed ? 1 : 2, light);
+        drawWood(PROFILE, buffers.getBuffer(RenderType.entitySolid(WOOD)), pose.last().pose(), detailed ? 1 : 2, light);
         VertexConsumer stones = buffers.getBuffer(RenderType.entitySolid(STONE_SURFACE));
         if (!black) pose.mulPose(Axis.YP.rotationDegrees(123));
         for (int i = detailed ? 0 : 7; i < STONES.length; i++) {
@@ -82,9 +90,16 @@ final class GoBowls {
         pose.popPose();
     }
 
-    private static void drawWood(VertexConsumer vc, Matrix4f mat, int step, int light) {
-        for (int row = 0; row < PROFILE.length - 1; row++) {
-            Ring a = PROFILE[row], b = PROFILE[row + 1];
+    static void drawLid(PoseStack pose, MultiBufferSource buffers, int light) {
+        pose.pushPose();
+        pose.translate(.5, .003, .5);
+        drawWood(LID, buffers.getBuffer(RenderType.entitySolid(WOOD)), pose.last().pose(), 1, light);
+        pose.popPose();
+    }
+
+    private static void drawWood(Ring[] profile, VertexConsumer vc, Matrix4f mat, int step, int light) {
+        for (int row = 0; row < profile.length - 1; row++) {
+            Ring a = profile[row], b = profile[row + 1];
             float dr = b.radius - a.radius, dy = b.height - a.height;
             float length = (float) Math.hypot(dr, dy);
             float nr = dy / length, ny = -dr / length;
