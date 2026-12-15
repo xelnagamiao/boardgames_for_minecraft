@@ -4,69 +4,60 @@ import cn.salasasa.boardgames.BoardGamesMod;
 import cn.salasasa.boardgames.block.BoardgameFurnitureTableBlock;
 import cn.salasasa.boardgames.block.FurnitureLayout;
 import cn.salasasa.boardgames.blockentity.BoardGameBlockEntity;
-import cn.salasasa.boardgames.client.render.BoardTableBlockEntityRenderer;
-import cn.salasasa.boardgames.client.render.DemoBoardBlockEntityRenderer;
-import cn.salasasa.boardgames.client.render.FurnitureTableRenderer;
-import cn.salasasa.boardgames.client.render.ZabutonSeatRenderer;
+import cn.salasasa.boardgames.client.render.RenderCompat;
 import cn.salasasa.boardgames.client.screen.BoardTableScreen;
 import cn.salasasa.boardgames.entity.BoardSeatEntity;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 
+import java.util.List;
+
 /**
- * Client entrypoint:
- * - Registers world-space 3D board renderer and Japanese Zabuton cushion renderer.
- * - Ticks the fixed 3D spatial tabletop camera (modeled after Salasasa for Minecraft).
- * - Opens the transparent 3D world-space interaction screen (all 2D board views removed).
+ * Shared client logic for Fabric & NeoForge:
+ * - Ticks the fixed 3D spatial tabletop camera and demo board controls.
+ * - Renders crosshair hints and opens the transparent 3D world-space interaction screen.
  */
-public final class BoardGamesClient implements ClientModInitializer {
-    @Override
-    public void onInitializeClient() {
-        ModelLoadingPlugin.register(context -> context.addModels(
-                BoardGamesMod.id("held/boardgame_table"),
-                BoardGamesMod.id("held/chess_table"),
-                BoardGamesMod.id("held/go_table"),
-                BoardGamesMod.id("held/shogi_table"),
-                BoardGamesMod.id("held/xiangqi_table"),
-                BoardGamesMod.id("held/demo_board")));
-        BlockEntityRenderers.register(BoardGamesMod.BOARD_TABLE_BE, BoardTableBlockEntityRenderer::new);
-        BlockEntityRenderers.register(BoardGamesMod.DEMO_BOARD_BE, DemoBoardBlockEntityRenderer::new);
-        BlockEntityRenderers.register(BoardGamesMod.FURNITURE_TABLE_BE, FurnitureTableRenderer::new);
-        EntityRendererRegistry.register(BoardGamesMod.BOARD_SEAT_ENTITY, ZabutonSeatRenderer::new);
+public final class BoardGamesClient {
+    public static final List<ResourceLocation> HELD_MODEL_IDS = List.of(
+            BoardGamesMod.id("held/boardgame_table"),
+            BoardGamesMod.id("held/chess_table"),
+            BoardGamesMod.id("held/go_table"),
+            BoardGamesMod.id("held/shogi_table"),
+            BoardGamesMod.id("held/xiangqi_table"),
+            BoardGamesMod.id("held/demo_board")
+    );
 
-        ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            SeatedBoardCamera.tick();
-            DemoBoardInput.tick(client);
-        });
-        HudRenderCallback.EVENT.register((graphics, tickCounter) -> DemoBoardInput.renderHint(graphics));
-        HudRenderCallback.EVENT.register((graphics, tickCounter) -> renderSeatHint(graphics));
+    private BoardGamesClient() {}
 
-        ClientPlayNetworking.registerGlobalReceiver(BoardGamePayloads.OpenBoardScreenPayload.TYPE, (payload, context) -> {
-            context.client().execute(() -> {
-                context.client().setScreen(new BoardTableScreen(payload.pos()));
-            });
-        });
-        ClientPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DemoHeldPayload.TYPE, (payload, context) ->
-                context.client().execute(() -> DemoBoardInput.accept(payload)));
+    public static void onClientTick(Minecraft client) {
+        SeatedBoardCamera.tick();
+        DemoBoardInput.tick(client);
+    }
+
+    public static void onRenderHud(GuiGraphics graphics) {
+        DemoBoardInput.renderHint(graphics);
+        renderSeatHint(graphics);
+    }
+
+    public static void handleOpenBoardScreen(Minecraft client, BoardGamePayloads.OpenBoardScreenPayload payload) {
+        RenderCompat.setScreen(client, new BoardTableScreen(payload.pos()));
+    }
+
+    public static void handleDemoHeld(BoardGamePayloads.DemoHeldPayload payload) {
+        DemoBoardInput.accept(payload);
     }
 
     private static void renderSeatHint(GuiGraphics graphics) {
         var client = Minecraft.getInstance();
         var player = client.player;
         var level = client.level;
-        if (player == null || level == null || client.screen != null || client.options.hideGui
+        if (player == null || level == null || RenderCompat.getScreen(client) != null || RenderCompat.isHudHidden(client)
                 || player.isPassenger() || player.isSpectator()) return;
 
         if (client.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof BoardSeatEntity seat) {

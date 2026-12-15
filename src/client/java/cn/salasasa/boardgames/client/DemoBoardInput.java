@@ -4,7 +4,8 @@ import cn.salasasa.boardgames.block.DemoBoardTarget;
 import cn.salasasa.boardgames.blockentity.DemoBoardBlockEntity;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import cn.salasasa.boardgames.client.platform.BoardGamesClientPlatform;
+import cn.salasasa.boardgames.client.render.RenderCompat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -26,7 +27,7 @@ public final class DemoBoardInput {
             hovered = null;
             return;
         }
-        if (client.screen != null || !available(client) || client.player.isShiftKeyDown()
+        if (RenderCompat.getScreen(client) != null || !available(client) || client.player.isShiftKeyDown()
                 || client.hitResult != null && client.hitResult.getType() == HitResult.Type.ENTITY) {
             hovered = null;
             return;
@@ -58,7 +59,7 @@ public final class DemoBoardInput {
 
     static void renderHint(GuiGraphics graphics) {
         var client = Minecraft.getInstance();
-        if (client.screen != null || client.player == null || client.level == null) return;
+        if (RenderCompat.getScreen(client) != null || client.player == null || client.level == null) return;
         Component hint = carried != null
                 ? Component.translatable("boardgames_for_minecraft.msg.demo_carry")
                 : hovered != null ? Component.translatable("boardgames_for_minecraft.msg.demo_pick") : null;
@@ -78,7 +79,7 @@ public final class DemoBoardInput {
         if (!left && useClicked) return true;
         boolean intercept = left ? consumesAttack(client) : available(client) && (carried != null || aimedAtBoard(client));
         if (!intercept) return false;
-        ClientPlayNetworking.send(new BoardGamePayloads.DemoClickPayload(left,
+        BoardGamesClientPlatform.get().sendToServer(new BoardGamePayloads.DemoClickPayload(left,
                 client.player.getYRot(), client.player.getXRot()));
         if (!left) useClicked = true;
         return true;
@@ -86,7 +87,7 @@ public final class DemoBoardInput {
 
     private static boolean available(Minecraft client) {
         return client.player != null && !client.player.isSpectator() && client.player.mayBuild()
-                && client.getCameraEntity() == client.player && ClientPlayNetworking.canSend(BoardGamePayloads.DemoClickPayload.TYPE);
+                && client.getCameraEntity() == client.player && BoardGamesClientPlatform.get().canSendToServer(BoardGamePayloads.DemoClickPayload.TYPE);
     }
 
     private static boolean aimedAtBoard(Minecraft client) {

@@ -5,6 +5,7 @@ import cn.salasasa.boardgames.blockentity.BoardGameBlockEntity;
 import cn.salasasa.boardgames.client.ClientBoardSelection;
 import cn.salasasa.boardgames.client.SeatedBoardCamera;
 import cn.salasasa.boardgames.client.render.ChessPieces;
+import cn.salasasa.boardgames.client.render.RenderCompat;
 import cn.salasasa.boardgames.engine.BoardGameEngine;
 import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.engine.BoardMove;
@@ -14,7 +15,7 @@ import cn.salasasa.boardgames.engine.go.GoGomokuEngine;
 import cn.salasasa.boardgames.engine.shogi.ShogiEngine;
 import cn.salasasa.boardgames.engine.chess.ChessEngine;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import cn.salasasa.boardgames.client.platform.BoardGamesClientPlatform;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -26,7 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 import java.util.List;
 
@@ -136,7 +137,7 @@ public class BoardTableScreen extends Screen {
                 : isShogi ? "opening.start_shogi" : "opening.start_lots";
         openingStartBtn = addRenderableWidget(Button.builder(tr(openingLabel), b -> sendAction("OPENING_START", ""))
                 .bounds(bx, leftBot - 56, bw, 16).build());
-        openingStartBtn.visible = false;
+        setVis(openingStartBtn, false);
 
         undoBtn = addRenderableWidget(Button.builder(tr("ui.undo"), b -> {
             ClientBoardSelection.clear();
@@ -235,14 +236,14 @@ public class BoardTableScreen extends Screen {
             stoneCounts[i] = addRenderableWidget(Button.builder(Component.literal(count),
                     b -> sendAction("OPENING_COUNT", count))
                     .bounds(width / 2 - 69 + (i % 5) * 28, openingY + i / 5 * 20, 26, 18).build());
-            stoneCounts[i].visible = false;
+            setVis(stoneCounts[i], false);
         }
         guessOddBtn = addRenderableWidget(Button.builder(tr("opening.odd"), b -> sendAction("OPENING_GUESS", "odd"))
                 .bounds(width / 2 - 72, openingY, 68, 18).build());
         guessEvenBtn = addRenderableWidget(Button.builder(tr("opening.even"), b -> sendAction("OPENING_GUESS", "even"))
                 .bounds(width / 2 + 4, openingY, 68, 18).build());
-        guessOddBtn.visible = false;
-        guessEvenBtn.visible = false;
+        setVis(guessOddBtn, false);
+        setVis(guessEvenBtn, false);
     }
 
     private int openingButtonsY() {
@@ -255,7 +256,7 @@ public class BoardTableScreen extends Screen {
     }
 
     private void sendAction(String action, String arg) {
-        ClientPlayNetworking.send(new BoardGamePayloads.TableActionPayload(tablePos, action, arg));
+        BoardGamesClientPlatform.get().sendToServer(new BoardGamePayloads.TableActionPayload(tablePos, action, arg));
     }
 
     private void leaveAndClose(boolean standUp) {
@@ -265,7 +266,7 @@ public class BoardTableScreen extends Screen {
         ClientBoardSelection.clear();
         ClientBoardSelection.goEstimateMode = false;
         SeatedBoardCamera.reset();
-        Minecraft.getInstance().setScreen(null);
+        RenderCompat.setScreen(Minecraft.getInstance(), null);
     }
 
     private boolean isOverHud(double mx, double my, BoardGameBlockEntity be) {
@@ -282,14 +283,43 @@ public class BoardTableScreen extends Screen {
         return seat >= 0 && !be.getPendingRequestType().isEmpty() && be.getPendingRequestSide() != seat;
     }
 
+    private static void setVis(Button btn, boolean visible) {
+        //? if >=26.4 {
+        /*btn.setVisible(visible);
+        *///?} else {
+        btn.visible = visible;
+        //?}
+    }
+
+    private static boolean isVis(Button btn) {
+        //? if >=26.4 {
+        /*return btn.isVisible();
+        *///?} else {
+        return btn.visible;
+        //?}
+    }
+
     @Override
     public boolean shouldCloseOnEsc() {
         return false;
     }
 
+    //? if >=1.21.9 {
+    /*@Override
+    public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+        if (handleKeyPressed(event.key())) return true;
+        return super.keyPressed(event);
+    }
+    *///?} else {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (handleKeyPressed(keyCode)) return true;
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+    //?}
+
+    private boolean handleKeyPressed(int keyCode) {
+        if (keyCode == InputConstants.KEY_ESCAPE) {
             if (confirmResetOpen) {
                 confirmResetOpen = false;
                 return true;
@@ -304,17 +334,37 @@ public class BoardTableScreen extends Screen {
             }
             SeatedBoardCamera.markPausedInMenu();
             if (this.minecraft != null) {
-                this.minecraft.setScreen(new PauseScreen(true));
+                RenderCompat.setScreen(this.minecraft, new PauseScreen(true));
             }
             return true;
         }
-        if (keyCode == GLFW.GLFW_KEY_LEFT_SHIFT) {
+        if (keyCode == InputConstants.KEY_LSHIFT) {
             leaveAndClose(true);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return false;
     }
 
+    //? if >=26.4 {
+    /*@Override
+    public void extractBackground(GuiGraphics g) {
+        // Keep the live 3D Minecraft world completely unobstructed
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphics g) {
+        int mouseX = g.mouseX();
+        int mouseY = g.mouseY();
+        float partialTick = 0f;
+    *///?} else if >=26.1 {
+    /*@Override
+    public void extractBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        // Keep the live 3D Minecraft world completely unobstructed
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    *///?} else {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // Keep the live 3D Minecraft world completely unobstructed
@@ -322,6 +372,7 @@ public class BoardTableScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    //?}
         BoardGameBlockEntity be = getBe();
         if (be == null) {
             leaveAndClose(false);
@@ -338,12 +389,15 @@ public class BoardTableScreen extends Screen {
         BoardGameType type = state.type;
         int seat = mySeat(be);
         boolean deciding = be.isDecidingFirst();
-        openingStartBtn.visible = be.canStartOpening(seat);
-        leftTop = leftBot - (openingStartBtn.visible ? 59 : 41);
+        boolean canStart = be.canStartOpening(seat);
+        setVis(openingStartBtn, canStart);
+        leftTop = leftBot - (canStart ? 59 : 41);
         boolean isGuesser = seat >= 0 && seat == be.openingGuesser();
         boolean picker = be.isChoosingCount() && seat >= 0 && !isGuesser;
-        for (Button count : stoneCounts) count.visible = picker;
-        guessOddBtn.visible = guessEvenBtn.visible = be.isGuessingFirst() && !be.isChoosingCount() && isGuesser;
+        boolean showGuess = be.isGuessingFirst() && !be.isChoosingCount() && isGuesser;
+        for (Button count : stoneCounts) setVis(count, picker);
+        setVis(guessOddBtn, showGuess);
+        setVis(guessEvenBtn, showGuess);
         if (deciding) {
             modeDropdownOpen = false;
             confirmResetOpen = false;
@@ -433,7 +487,7 @@ public class BoardTableScreen extends Screen {
                     : tr(isGuesser ? "opening.guess" : "opening.wait_guess");
             int cx = width / 2, cy = openingButtonsY() - 14;
             int extent = Math.max(78, font.width(hint) / 2 + 9);
-            g.fill(cx - extent, cy - 9, cx + extent, cy + (picker ? 57 : guessOddBtn.visible ? 37 : 14), 0xE51C1510);
+            g.fill(cx - extent, cy - 9, cx + extent, cy + (picker ? 57 : isVis(guessOddBtn) ? 37 : 14), 0xE51C1510);
             g.drawCenteredString(font, hint, cx, cy, 0xFFFFE0A3);
         } else if (deciding && be.openingElapsed(partialTick) > 36) {
             String first = be.getSeatName(be.physicalSeatFor(0));
@@ -447,7 +501,13 @@ public class BoardTableScreen extends Screen {
             g.fill(width / 2 - extent, y - 5, width / 2 + extent, y + 13, 0xE51C1510);
             g.drawCenteredString(font, result, width / 2, y, 0xFFFFE0A3);
         }
+        //? if >=26.4 {
+        /*super.extractRenderState(g);
+        *///?} else if >=26.1 {
+        /*super.extractRenderState(g, mouseX, mouseY, partialTick);
+        *///?} else {
         super.render(g, mouseX, mouseY, partialTick);
+        //?}
 
         // Top-Right Dropdowns / Overlays below the compact dock
         int extraTop = rightBot + 2;
@@ -622,7 +682,7 @@ public class BoardTableScreen extends Screen {
         int lineH = 11;
         int contentH = kifu.size() * lineH;
         kifuMaxScroll = Math.max(0, contentH - viewH);
-        kifuScroll = Mth.clamp(kifuScroll, 0, kifuMaxScroll);
+        kifuScroll = Math.clamp(kifuScroll, 0, kifuMaxScroll);
 
         g.enableScissor(x0 + 2, listTop, x1 - 5, listBot);
         if (kifu.isEmpty()) {
@@ -656,7 +716,7 @@ public class BoardTableScreen extends Screen {
         if (confirmResetOpen || promoFromX >= 0) return true;
         if (kifuExpanded && mouseX >= rightX && mouseX <= rightX + rightW && mouseY >= kifuTop && mouseY <= kifuBot) {
             if (kifuMaxScroll > 0) {
-                kifuScroll = Mth.clamp(kifuScroll + (int) Math.round(-scrollY * 14.0), 0, kifuMaxScroll);
+                kifuScroll = Math.clamp(kifuScroll + (int) Math.round(-scrollY * 14.0), 0, kifuMaxScroll);
                 return true;
             }
         }
@@ -664,8 +724,16 @@ public class BoardTableScreen extends Screen {
         return true;
     }
 
+    //? if >=1.21.9 {
+    /*@Override
+    public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubled) {
+        double mouseX = event.x();
+        double mouseY = event.y();
+        int button = event.buttonInfo().button();
+    *///?} else {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    //?}
         BoardGameBlockEntity be = getBe();
         if (be == null) return false;
         BoardState state = be.getBoardState();
@@ -673,8 +741,13 @@ public class BoardTableScreen extends Screen {
         int seat = mySeat(be);
 
         if (be.isDecidingFirst()) {
+            //? if >=1.21.9 {
+            /*for (Button count : stoneCounts) if (count.mouseClicked(event, doubled)) return true;
+            if (!guessOddBtn.mouseClicked(event, doubled)) guessEvenBtn.mouseClicked(event, doubled);
+            *///?} else {
             for (Button count : stoneCounts) if (count.mouseClicked(mouseX, mouseY, button)) return true;
             if (!guessOddBtn.mouseClicked(mouseX, mouseY, button)) guessEvenBtn.mouseClicked(mouseX, mouseY, button);
+            //?}
             return true;
         }
 
@@ -797,7 +870,11 @@ public class BoardTableScreen extends Screen {
         }
 
         // 6. Standard HUD widgets
+        //? if >=1.21.9 {
+        /*if (super.mouseClicked(event, doubled)) return true;
+        *///?} else {
         if (super.mouseClicked(mouseX, mouseY, button)) return true;
+        //?}
         if (modeDropdownOpen) {
             modeDropdownOpen = false;
             return true;

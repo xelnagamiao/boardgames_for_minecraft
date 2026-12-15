@@ -5,7 +5,7 @@ import cn.salasasa.boardgames.block.BoardgameFurnitureTableBlock;
 import cn.salasasa.boardgames.block.FurnitureLayout;
 import cn.salasasa.boardgames.blockentity.BoardGameBlockEntity;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import cn.salasasa.boardgames.platform.BoardGamesPlatform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -69,9 +69,21 @@ public class BoardSeatEntity extends Entity {
         return seat;
     }
 
+    public static boolean mountPlayer(ServerPlayer player, Entity seat) {
+        //? if >=1.21.9 {
+        /*return player.startRiding(seat, true, true);
+        *///?} else {
+        return player.startRiding(seat, true);
+        //?}
+    }
+
     public void alignChair(Vec3 position, float yaw) {
         if (position().distanceToSqr(position) < 0.00001 && getYRot() == yaw) return;
+        //? if >=1.21.5 {
+        /*snapTo(position.x, position.y, position.z, yaw, 18f);
+        *///?} else {
         moveTo(position.x, position.y, position.z, yaw, 18f);
+        //?}
     }
 
     public BlockPos getTablePos() {
@@ -108,6 +120,34 @@ public class BoardSeatEntity extends Entity {
         if (DATA_CHAIR.equals(key)) refreshDimensions();
     }
 
+    //? if >=1.21.2 {
+    /*@Override
+    public boolean hurtServer(net.minecraft.server.level.ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        return false;
+    }
+    *///?}
+
+    //? if >=1.21.6 {
+    /*@Override
+    protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        input.getInt("TableX").ifPresent(tx ->
+                entityData.set(DATA_TABLE_POS, new BlockPos(tx, input.getIntOr("TableY", 0), input.getIntOr("TableZ", 0))));
+        entityData.set(DATA_SIDE, input.getIntOr("Side", 0));
+        entityData.set(DATA_ZABUTON, input.getBooleanOr("Zabuton", false));
+        entityData.set(DATA_CHAIR, input.getBooleanOr("Chair", false));
+    }
+
+    @Override
+    protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+        var tablePos = getTablePos();
+        output.putInt("TableX", tablePos.getX());
+        output.putInt("TableY", tablePos.getY());
+        output.putInt("TableZ", tablePos.getZ());
+        output.putInt("Side", getSide());
+        output.putBoolean("Zabuton", isZabuton());
+        output.putBoolean("Chair", isChair());
+    }
+    *///?} else {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         if (tag.contains("TableX")) {
@@ -131,16 +171,28 @@ public class BoardSeatEntity extends Entity {
         tag.putBoolean("Zabuton", isZabuton());
         tag.putBoolean("Chair", isChair());
     }
+    //?}
 
     public BlockPos resolvedBoardPos() {
         return isChair() ? getTablePos().above() : getTablePos();
     }
 
+    //? if >=26.1 {
+    /*@Override
+    public InteractionResult interact(Player player, InteractionHand hand, Vec3 location) {
+        return interactSeat(player, hand);
+    }
+    *///?} else {
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        return interactSeat(player, hand);
+    }
+    //?}
+
+    public InteractionResult interactSeat(Player player, InteractionHand hand) {
         if (!isPersistentSeat()) return InteractionResult.PASS;
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-        if (level().isClientSide) return InteractionResult.SUCCESS;
+        if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
         var tablePos = getTablePos();
         int side = getSide();
@@ -155,14 +207,14 @@ public class BoardSeatEntity extends Entity {
 
             if (hasPassenger(serverPlayer)) {
                 if (be != null) {
-                    ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(boardPos));
+                    BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(boardPos));
                 }
                 return InteractionResult.CONSUME;
             }
             if (isVehicle()) {
                 if (be != null) {
-                    serverPlayer.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.zabuton_occupied"), true);
-                    ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(boardPos));
+                    serverPlayer.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.zabuton_occupied"), true);
+                    BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(boardPos));
                 }
                 return InteractionResult.CONSUME;
             }
@@ -171,14 +223,14 @@ public class BoardSeatEntity extends Entity {
             }
             serverPlayer.setYRot(getYRot());
             serverPlayer.setYHeadRot(getYRot());
-            if (!serverPlayer.startRiding(this, true)) return InteractionResult.PASS;
+            if (!mountPlayer(serverPlayer, this)) return InteractionResult.PASS;
             if (be != null) {
                 be.confirmSeatOccupant(side, serverPlayer.getUUID(), serverPlayer.getName().getString());
-                serverPlayer.displayClientMessage(
+                serverPlayer.sendSystemMessage(
                         Component.translatable("boardgames_for_minecraft.msg.seated_table", be.seatDisplayComponent(side)),
                         true
                 );
-                ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(boardPos));
+                BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(boardPos));
             }
             return InteractionResult.CONSUME;
         }
@@ -190,14 +242,14 @@ public class BoardSeatEntity extends Entity {
 
         // Already sitting on this zabuton -> open 2D top-down Shogi UI
         if (hasPassenger(serverPlayer)) {
-            ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(tablePos));
+            BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(tablePos));
             return InteractionResult.CONSUME;
         }
 
         // Occupied by someone else -> inform and open 3D spectate view
         if (isVehicle()) {
-            serverPlayer.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.zabuton_occupied"), true);
-            ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(tablePos));
+            serverPlayer.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.zabuton_occupied"), true);
+            BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(tablePos));
             return InteractionResult.CONSUME;
         }
 
@@ -208,20 +260,20 @@ public class BoardSeatEntity extends Entity {
 
         serverPlayer.setYRot(getYRot());
         serverPlayer.setYHeadRot(getYRot());
-        serverPlayer.startRiding(this, true);
+        mountPlayer(serverPlayer, this);
         be.confirmSeatOccupant(side, serverPlayer.getUUID(), serverPlayer.getName().getString());
-        serverPlayer.displayClientMessage(
+        serverPlayer.sendSystemMessage(
                 Component.translatable("boardgames_for_minecraft.msg.seated_zabuton", be.seatDisplayComponent(side)),
                 true
         );
-        ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(tablePos));
+        BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(tablePos));
         return InteractionResult.CONSUME;
     }
 
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             var tablePos = getTablePos();
             int side = getSide();
             if (isChair()) {
@@ -290,7 +342,7 @@ public class BoardSeatEntity extends Entity {
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
-        if (!level().isClientSide) {
+        if (!level().isClientSide()) {
             releaseSeat();
             if (!isPersistentSeat()) {
                 discard();

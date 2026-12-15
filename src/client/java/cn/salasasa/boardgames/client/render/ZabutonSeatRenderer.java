@@ -6,33 +6,74 @@ import cn.salasasa.boardgames.entity.BoardSeatEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+//? if <1.21.9 {
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
+//? if >=1.21.9 {
+/*import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+*///?}
 
 /**
  * Renders a traditional Japanese silk brocade Zabuton (蒲团) floor cushion for Shogi seats.
  * Side 0 (先手): indigo brocade with gold corner tassels.
  * Side 1 (後手): crimson brocade with gold corner tassels.
  */
+//? if >=1.21.9 {
+/*public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity, ZabutonSeatRenderer.State> {
+    public static final class State extends EntityRenderState {
+        BoardSeatEntity entity;
+    }
+*///?} else {
 public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
-    private static final ResourceLocation WHITE_TEX = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+//?}
+    private static final ResourceLocation WHITE_TEX = cn.salasasa.boardgames.BoardGamesMod.id("textures/misc/white.png");
     private static final ResourceLocation ZABUTON_BLUE = BoardGamesMod.id("textures/shogi/zabuton_blue.png");
     private static final ResourceLocation ZABUTON_RED = BoardGamesMod.id("textures/shogi/zabuton_red.png");
     private static final ResourceLocation CHAIR_WOOD = ResourceLocation.withDefaultNamespace("textures/block/spruce_planks.png");
 
     public ZabutonSeatRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
+        //? if <1.21.2 {
         this.shadowRadius = 0.0f;
+        //?}
+    }
+
+    //? if >=1.21.9 {
+    /*@Override
+    public State createRenderState() {
+        return new State();
     }
 
     @Override
+    public void extractRenderState(BoardSeatEntity entity, State state, float partialTick) {
+        super.extractRenderState(entity, state, partialTick);
+        state.entity = entity;
+        state.shadowRadius = 0.0f;
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
+        if (state.entity == null) return;
+        var buffers = new SubmitBufferSource();
+        renderSeat(state.entity, poseStack, buffers, state.lightCoords);
+        buffers.flush(collector);
+    }
+    *///?} else {
+    @Override
     public void render(BoardSeatEntity entity, float entityYaw, float partialTick,
                        PoseStack poseStack, MultiBufferSource buffers, int packedLight) {
+        renderSeat(entity, poseStack, buffers::getBuffer, packedLight);
+    }
+    //?}
+
+    private void renderSeat(BoardSeatEntity entity, PoseStack poseStack, RenderBuffers buffers, int packedLight) {
         if (!entity.isPersistentSeat()) return;
 
         poseStack.pushPose();
@@ -46,7 +87,7 @@ public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
 
         boolean sente = entity.getSide() == 0;
         ResourceLocation tex = sente ? ZABUTON_BLUE : ZABUTON_RED;
-        VertexConsumer texVc = buffers.getBuffer(RenderType.entitySolid(tex));
+        VertexConsumer texVc = buffers.getBuffer(RenderCompat.entitySolid(tex));
         Matrix4f mat = poseStack.last().pose();
 
         // Outer plush brocade cushion base + raised pillow
@@ -54,7 +95,7 @@ public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
         drawBox(texVc, mat, -0.27f, 0.095f, -0.27f, 0.27f, 0.125f, 0.27f, 0xFFFFFFFF, 0xFFE8E8E8, packedLight);
 
         // Gold center stitch knot + 4 corner tassels
-        VertexConsumer vc = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
+        VertexConsumer vc = buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX));
         int goldTrim = 0xFFD9B25F;
         drawBox(vc, mat, -0.025f, 0.125f, -0.025f, 0.025f, 0.132f, 0.025f, goldTrim, goldTrim, packedLight);
 
@@ -68,8 +109,8 @@ public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
         poseStack.popPose();
     }
 
-    private void renderWoodenChair(Matrix4f mat, MultiBufferSource buffers, int light) {
-        var wood = buffers.getBuffer(RenderType.entitySolid(CHAIR_WOOD));
+    private void renderWoodenChair(Matrix4f mat, RenderBuffers buffers, int light) {
+        var wood = buffers.getBuffer(RenderCompat.entitySolid(CHAIR_WOOD));
         float edge = (float) FurnitureLayout.CHAIR_WIDTH / 2;
         float seatTop = (float) FurnitureLayout.CHAIR_SEAT_TOP;
         float seatBottom = seatTop - 0.09375f;
@@ -129,8 +170,10 @@ public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
         vc.addVertex(mat, x0, y1, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
     }
 
+    //? if <1.21.2 {
     @Override
     public ResourceLocation getTextureLocation(BoardSeatEntity entity) {
         return WHITE_TEX;
     }
+    //?}
 }

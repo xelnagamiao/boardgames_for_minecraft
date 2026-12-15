@@ -1,6 +1,7 @@
 package cn.salasasa.boardgames.client;
 
 import cn.salasasa.boardgames.block.BoardTableBlock;
+import cn.salasasa.boardgames.client.render.RenderCompat;
 import cn.salasasa.boardgames.client.screen.BoardTableScreen;
 import cn.salasasa.boardgames.engine.BoardGameType;
 import net.minecraft.client.Camera;
@@ -64,15 +65,19 @@ public final class SeatedBoardCamera {
         pausedInMenu = false;
         if (camera == null) {
             oldFov = mc.options.fov().get();
-            oldHideGui = mc.options.hideGui;
+            oldHideGui = RenderCompat.isHudHidden(mc);
             oldPerspective = mc.options.getCameraType();
 
-            var mainCam = mc.gameRenderer.getMainCamera();
-            fromEye = mainCam.getPosition();
-            fromYaw = mainCam.getYRot();
-            fromPitch = mainCam.getXRot();
+            var mainCam = RenderCompat.mainCamera(mc);
+            fromEye = RenderCompat.camPos(mainCam);
+            fromYaw = RenderCompat.camYRot(mainCam);
+            fromPitch = RenderCompat.camXRot(mainCam);
 
+            //? if >=26.2 {
+            /*camera = new Marker(net.minecraft.world.entity.EntityTypes.PLAYER, mc.level);
+            *///?} else {
             camera = new Marker(EntityType.PLAYER, mc.level);
+            //?}
             camera.setPos(fromEye.x, fromEye.y - camera.getEyeHeight(), fromEye.z);
             camera.setYRot(fromYaw);
             camera.setXRot(fromPitch);
@@ -80,7 +85,7 @@ public final class SeatedBoardCamera {
 
             mc.options.setCameraType(CameraType.FIRST_PERSON);
             mc.options.fov().set(FOV);
-            mc.options.hideGui = true;
+            RenderCompat.setHudHidden(mc, true);
             mc.setCameraEntity(camera);
             transitionNanos = 450_000_000L;
         } else {
@@ -96,7 +101,7 @@ public final class SeatedBoardCamera {
     }
 
     public static void adjustZoom(double scrollDelta) {
-        double next = Mth.clamp(zoom - scrollDelta * 0.08, 0.68, 1.38);
+        double next = Math.clamp(zoom - scrollDelta * 0.08, 0.68, 1.38);
         if (Math.abs(next - zoom) < 1e-4) return;
         zoom = next;
         if (isActive()) {
@@ -115,20 +120,20 @@ public final class SeatedBoardCamera {
             reset();
             return;
         }
-        if (mc.screen instanceof BoardTableScreen) {
+        if (RenderCompat.getScreen(mc) instanceof BoardTableScreen) {
             pausedInMenu = false;
             updatePoseNow();
             return;
         }
         if (pausedInMenu) {
-            if (mc.screen instanceof PauseScreen || mc.screen != null) {
+            if (RenderCompat.getScreen(mc) instanceof PauseScreen || RenderCompat.getScreen(mc) != null) {
                 // Stay in fixed 3D camera while inside MC's ESC / Options menus
                 updatePoseNow();
                 return;
             }
             // User clicked "Back to Game" from PauseScreen -> restore BoardTableScreen seamlessly!
             pausedInMenu = false;
-            mc.setScreen(new BoardTableScreen(targetPos));
+            RenderCompat.setScreen(mc, new BoardTableScreen(targetPos));
             updatePoseNow();
             return;
         }
@@ -168,7 +173,7 @@ public final class SeatedBoardCamera {
         float goalYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
         float goalPitch = (float) Math.toDegrees(-Math.atan2(delta.y, horiz));
 
-        float t = Mth.clamp((System.nanoTime() - startedNanos) / (float) transitionNanos, 0f, 1f);
+        float t = Math.clamp((System.nanoTime() - startedNanos) / (float) transitionNanos, 0f, 1f);
         float eased = t * t * (3f - 2f * t);
 
         currentEye = fromEye.lerp(goalEye, eased);
@@ -198,11 +203,11 @@ public final class SeatedBoardCamera {
         int winH = mc.getWindow().getHeight();
         if (winW <= 0 || winH <= 0) return null;
 
-        Camera cam = mc.gameRenderer.getMainCamera();
-        Vec3 eye = cam.getPosition();
-        Vector3f lookF = cam.getLookVector();
-        Vector3f leftF = cam.getLeftVector();
-        Vector3f upF = cam.getUpVector();
+        Camera cam = RenderCompat.mainCamera(mc);
+        Vec3 eye = RenderCompat.camPos(cam);
+        Vector3f lookF = RenderCompat.camLook(cam);
+        Vector3f leftF = RenderCompat.camLeft(cam);
+        Vector3f upF = RenderCompat.camUp(cam);
 
         Vec3 forward = new Vec3(lookF.x(), lookF.y(), lookF.z()).normalize();
         Vec3 right = new Vec3(-leftF.x(), -leftF.y(), -leftF.z()).normalize();
@@ -232,7 +237,7 @@ public final class SeatedBoardCamera {
             mc.setCameraEntity(mc.player);
         }
         mc.options.fov().set(oldFov);
-        mc.options.hideGui = oldHideGui;
+        RenderCompat.setHudHidden(mc, oldHideGui);
         mc.options.setCameraType(oldPerspective);
         camera = null;
         targetPos = null;

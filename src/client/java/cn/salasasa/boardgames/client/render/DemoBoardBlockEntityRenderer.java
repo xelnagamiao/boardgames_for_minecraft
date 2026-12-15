@@ -11,22 +11,39 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+//? if <1.21.9 {
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
+//? if >=1.21.9 {
+/*import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+*///?}
 
 import static cn.salasasa.boardgames.engine.DemoBoardLayout.*;
 
 /**
  * Renders a light-grain demonstration board with a clean rear easel and room for complete side racks.
  */
+//? if >=1.21.9 {
+/*public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoardBlockEntity, DemoBoardBlockEntityRenderer.State> {
+    public static final class State extends BlockEntityRenderState {
+        DemoBoardBlockEntity be;
+        float partialTick;
+    }
+*///?} else {
 public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoardBlockEntity> {
-    private static final ResourceLocation WHITE_TEX = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+//?}
+    private static final ResourceLocation WHITE_TEX = BoardGamesMod.id("textures/misc/white.png");
     private static final ResourceLocation SHOGI_BOARD_TEX = BoardGamesMod.id("textures/shogi/shogi_board.png");
     private static final ResourceLocation KOMA_SIDE_TEX = BoardGamesMod.id("textures/shogi/koma_wood_side.png");
     private static final ResourceLocation GO_BOARD_19_TEX = BoardGamesMod.id("textures/go/go_board_19.png");
@@ -38,9 +55,47 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
 
     public DemoBoardBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {}
 
+    //? if >=1.21.9 {
+    /*@Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(DemoBoardBlockEntity be, State state, float partialTick,
+                                   Vec3 cameraPos, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
+        BlockEntityRenderer.super.extractRenderState(be, state, partialTick, cameraPos, crumblingOverlay);
+        state.be = be;
+        state.partialTick = partialTick;
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
+        if (state.be == null) return;
+        var buffers = new SubmitBufferSource();
+        renderBoard(state.be, state.partialTick, poseStack, buffers, state.lightCoords, OverlayTexture.NO_OVERLAY);
+        buffers.flush(collector);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen() {
+        return true;
+    }
+    *///?} else {
     @Override
     public void render(DemoBoardBlockEntity be, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
+        renderBoard(be, partialTick, poseStack, buffers::getBuffer, packedLight, packedOverlay);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(DemoBoardBlockEntity be) {
+        return true;
+    }
+    //?}
+
+    private void renderBoard(DemoBoardBlockEntity be, float partialTick, PoseStack poseStack,
+                             RenderBuffers buffers, int packedLight, int packedOverlay) {
         BoardGameType type = be.getActiveType();
         int[][] board = be.getActiveBoard();
         Direction facing = be.getBlockState().getValue(DemoBoardBlock.FACING);
@@ -58,7 +113,7 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
         Matrix4f mat = poseStack.last().pose();
 
         // Pale timber back panel, without a front ledge or dark side panels.
-        VertexConsumer wood = buffers.getBuffer(RenderType.entitySolid(KOMA_SIDE_TEX));
+        VertexConsumer wood = buffers.getBuffer(RenderCompat.entitySolid(KOMA_SIDE_TEX));
         int panelColor = 0xFFD7BD96;
         int panelSide = 0xFFC5A77C;
         int standColor = 0xFFC9AC80;
@@ -86,7 +141,7 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
             default -> GO_BOARD_19_TEX;
         };
         var boardRenderType = type == BoardGameType.XIANGQI || type.isGoOrGomoku()
-                ? XiangqiFaceRenderType.face(boardTex) : RenderType.entitySolid(boardTex);
+                ? XiangqiFaceRenderType.face(boardTex) : RenderCompat.entitySolid(boardTex);
         drawFrontQuad(buffers.getBuffer(boardRenderType), mat, -BOARD_HALF_W, BOTTOM, BOARD_HALF_W, TOP,
                 FACE_Z, 0f, 0f, 1f, 1f, 0xFFFFFFFF, packedLight);
         if (type == BoardGameType.XIANGQI) {
@@ -122,22 +177,22 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
                 piece(poseStack, buffers, type, code, x, y, radius, hovered ? hoverLift : 0, packedLight);
                 if (type == BoardGameType.SHOGI) {
                     int color = hovered ? 0xE6FFE09A : code > 0 ? 0xCC3D6489 : 0xCC8A3E3B;
-                    drawSquareOutline(buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX)), mat, x, y,
+                    drawSquareOutline(buffers.getBuffer(RenderCompat.entityTranslucent(WHITE_TEX)), mat, x, y,
                             radius * 1.17f, FACE_Z + 0.001f, color, packedLight);
                 }
             }
         }
         if (hover != null && held == 0 && type.isGoOrGomoku()) {
-            drawSquareOutline(buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX)), mat, hover.x(), hover.y(),
+            drawSquareOutline(buffers.getBuffer(RenderCompat.entityTranslucent(WHITE_TEX)), mat, hover.x(), hover.y(),
                     hover.radius() * 1.10f, FACE_Z + 0.002f, 0xE6FFE09A, packedLight);
         }
-        if (held != 0 && client.screen == null && client.getCameraEntity() == player) {
+        if (held != 0 && RenderCompat.getScreen(client) == null && client.getCameraEntity() == player) {
             var aim = DemoBoardTarget.intersect(be, player.getEyePosition(partialTick), player.getViewVector(partialTick));
             if (aim != null && aim.distance() <= player.blockInteractionRange()) {
                 var cell = DemoBoardLayout.cellAt(type, aim.x(), aim.y());
                 if (cell != null && be.pieceAt(cell.column(), cell.row()) == 0) {
                     float x = DemoBoardLayout.x(type, cell.column()), y = DemoBoardLayout.y(type, cell.row());
-                    var markers = buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+                    var markers = buffers.getBuffer(RenderCompat.entityTranslucent(WHITE_TEX));
                     drawSquareOutline(markers, mat, x, y, DemoBoardLayout.placementOutlineHalf(type),
                             FACE_Z + 0.003f, 0xFF90FFD4, packedLight);
                     piece(poseStack, buffers, type, held, x, y, DemoBoardLayout.radius(type),
@@ -164,7 +219,7 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
                 0, 0, 1, 1, color, light);
     }
 
-    private static void piece(PoseStack pose, MultiBufferSource buffers, BoardGameType type, int code,
+    private static void piece(PoseStack pose, RenderBuffers buffers, BoardGameType type, int code,
                               float x, float y, float radius, float lift, int light) {
         pose.pushPose();
         pose.translate(x, y, DemoBoardLayout.FACE_Z + lift);
@@ -229,11 +284,6 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
         vc.addVertex(mat, x0, y0, z1).setColor(sr, sg, sb, sa).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
         vc.addVertex(mat, x0, y1, z1).setColor(sr, sg, sb, sa).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
         vc.addVertex(mat, x0, y1, z0).setColor(sr, sg, sb, sa).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
-    }
-
-    @Override
-    public boolean shouldRenderOffScreen(DemoBoardBlockEntity be) {
-        return true;
     }
 
     @Override

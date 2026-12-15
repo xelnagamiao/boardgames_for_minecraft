@@ -6,7 +6,6 @@ import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.engine.BoardState;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import cn.salasasa.boardgames.engine.DemoBoardLayout.Cell;
-import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -14,6 +13,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -77,7 +77,11 @@ public class DemoBoardBlockEntity extends BlockEntity {
     }
 
     public int visibleCarry(UUID player) {
+        //? if >=1.21.5 {
+        /*return visibleCarries.getIntOr(player.toString(), 0);
+        *///?} else {
         return visibleCarries.getInt(player.toString());
+        //?}
     }
 
     public int[][] getActiveBoard() {
@@ -163,9 +167,13 @@ public class DemoBoardBlockEntity extends BlockEntity {
 
     private void sync() {
         setChanged();
-        if (level instanceof ServerLevel && !isRemoved()) {
+        if (level instanceof ServerLevel serverLevel && !isRemoved()) {
             var packet = getUpdatePacket();
-            for (var player : PlayerLookup.tracking(this)) player.connection.send(packet);
+            if (packet != null) {
+                for (var player : serverLevel.getChunkSource().chunkMap.getPlayers(new ChunkPos(worldPosition.getX() >> 4, worldPosition.getZ() >> 4), false)) {
+                    player.connection.send(packet);
+                }
+            }
         }
     }
 
@@ -195,6 +203,35 @@ public class DemoBoardBlockEntity extends BlockEntity {
         return b;
     }
 
+    //? if >=1.21.6 {
+    /*@Override
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        output.putString("ActiveType", activeType.id);
+        output.putInt("ModeRevision", modeRevision);
+        var boardsOut = output.child("SavedBoards");
+        for (Map.Entry<BoardGameType, int[][]> entry : savedBoards.entrySet()) {
+            boardsOut.putString(entry.getKey().id, encodeGrid(entry.getValue()));
+        }
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        modeRevision = input.getIntOr("ModeRevision", 0);
+        visibleCarries = input.read("VisibleCarries", CompoundTag.CODEC).orElseGet(CompoundTag::new);
+        String activeId = input.getStringOr("ActiveType", "");
+        if (!activeId.isEmpty()) {
+            BoardGameType parsed = BoardGameType.byId(activeId);
+            if (parsed != null) activeType = parsed;
+        }
+        input.child("SavedBoards").ifPresent(boardsIn -> {
+            for (BoardGameType t : DEMO_MODES) {
+                boardsIn.getString(t.id).ifPresent(data -> savedBoards.put(t, decodeGrid(t, data)));
+            }
+        });
+    }
+    *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -225,6 +262,7 @@ public class DemoBoardBlockEntity extends BlockEntity {
             }
         }
     }
+    //?}
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {

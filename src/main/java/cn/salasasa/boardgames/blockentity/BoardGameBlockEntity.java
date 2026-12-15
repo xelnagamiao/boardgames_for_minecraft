@@ -14,7 +14,6 @@ import cn.salasasa.boardgames.engine.shogi.ShogiEngine;
 import cn.salasasa.boardgames.engine.chess.ChessEngine;
 import cn.salasasa.boardgames.entity.BoardSeatEntity;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -210,7 +209,7 @@ public class BoardGameBlockEntity extends BlockEntity {
                 hiddenWhiteCount = 0;
             }
             // Opponent left mid-match while the other player is still seated -> 30s protection cooldown!
-            if (otherSeated && level != null && !level.isClientSide) {
+            if (otherSeated && level != null && !level.isClientSide()) {
                 soloUnlockTick = level.getGameTime() + 600L;
             } else if (!otherSeated) {
                 soloUnlockTick = 0L;
@@ -224,7 +223,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     }
 
     public void ensureZabutons() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (gameType != BoardGameType.SHOGI && !gameType.isGoOrGomoku()) return;
         Direction facing = getBlockState().getValue(BoardTableBlock.FACING);
         double offset = gameType.isGoOrGomoku() ? 1.06 : 0.86;
@@ -243,7 +242,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     }
 
     public void removeLinkedSeats() {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         AABB box = new AABB(worldPosition).inflate(2.5);
         List<BoardSeatEntity> seats = level.getEntitiesOfClass(
                 BoardSeatEntity.class, box, s -> worldPosition.equals(s.getTablePos()));
@@ -264,7 +263,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     }
 
     public boolean trySitPlayer(ServerPlayer player, int preferredSide) {
-        if (level == null || level.isClientSide) return false;
+        if (level == null || level.isClientSide()) return false;
         int current = findSeatOf(player.getUUID());
         if (current >= 0) return true;
 
@@ -273,7 +272,7 @@ public class BoardGameBlockEntity extends BlockEntity {
         if (getSeatUuid(target) != null) {
             target = 1 - target;
             if (getSeatUuid(target) != null) {
-                player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.seats_full"), true);
+                player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.seats_full"), true);
                 return false;
             }
         }
@@ -288,7 +287,7 @@ public class BoardGameBlockEntity extends BlockEntity {
             var chair = chairs.stream().filter(seat -> seat.getSide() == requested).findFirst()
                     .orElseGet(() -> chairs.stream().filter(seat -> getSeatUuid(seat.getSide()) == null).findFirst().orElse(null));
             if (chair == null) return false;
-            chair.interact(player, InteractionHand.MAIN_HAND);
+            chair.interactSeat(player, InteractionHand.MAIN_HAND);
             return player.getVehicle() == chair;
         }
 
@@ -298,9 +297,9 @@ public class BoardGameBlockEntity extends BlockEntity {
             if (zabuton != null && !zabuton.isVehicle()) {
                 player.setYRot(zabuton.getYRot());
                 player.setYHeadRot(zabuton.getYRot());
-                player.startRiding(zabuton, true);
+                BoardSeatEntity.mountPlayer(player, zabuton);
                 confirmSeatOccupant(target, player.getUUID(), player.getName().getString());
-                player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.seated_zabuton", seatDisplayComponent(target)), true);
+                player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.seated_zabuton", seatDisplayComponent(target)), true);
                 return true;
             }
             return false;
@@ -318,9 +317,9 @@ public class BoardGameBlockEntity extends BlockEntity {
         float yaw = seatDir.getOpposite().toYRot();
         BoardSeatEntity seat = BoardSeatEntity.create(level, worldPosition, target, seatPos, yaw, false);
         level.addFreshEntity(seat);
-        player.startRiding(seat, true);
+        BoardSeatEntity.mountPlayer(player, seat);
         confirmSeatOccupant(target, player.getUUID(), player.getName().getString());
-        player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.seated_table", seatDisplayComponent(target)), true);
+        player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.seated_table", seatDisplayComponent(target)), true);
         return true;
     }
 
@@ -339,7 +338,7 @@ public class BoardGameBlockEntity extends BlockEntity {
 
     private void beginOpening(ServerPlayer starter) {
         int starterSeat = findSeatOf(starter.getUUID());
-        if (level == null || level.isClientSide || !canStartOpening(starterSeat)) return;
+        if (level == null || level.isClientSide() || !canStartOpening(starterSeat)) return;
         if (gameType.isGoFamily()) {
             guessing = true;
             choosingCount = getSeatUuid(1 - starterSeat) != null;
@@ -361,7 +360,7 @@ public class BoardGameBlockEntity extends BlockEntity {
         openingGuesser = -1;
         openingFaces = draw.faces();
         openingEnd = level.getGameTime() + OpeningDraw.REVEAL_TICKS;
-        level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.15f);
+        level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 1.15f);
     }
 
     private void restartOpening() {
@@ -379,7 +378,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     }
 
     public void handleAction(ServerPlayer player, String action, String arg) {
-        if (level == null || level.isClientSide) return;
+        if (level == null || level.isClientSide()) return;
         if (player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > 64.0) return;
 
         if (isDecidingFirst() && !action.equals("STAND") && !action.equals("SIT")
@@ -413,12 +412,12 @@ public class BoardGameBlockEntity extends BlockEntity {
             }
             case "MOVE" -> {
                 if (findSeatOf(player.getUUID()) < 0) {
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.need_seat"), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.need_seat"), true);
                     return;
                 }
                 BoardMove move = BoardMove.decode(arg);
                 if (canPlay(findSeatOf(player.getUUID()), getBoardState().turn) && move != null && engine.applyMove(move)) {
-                    level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.7f, 1.35f);
+                    level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.7f, 1.35f);
                     BoardState after = engine.snapshot();
                     syncToClients();
                     if (after.winner >= 0 && level instanceof ServerLevel serverLevel) {
@@ -427,7 +426,7 @@ public class BoardGameBlockEntity extends BlockEntity {
                                 getSeatUuid(physicalSeatFor(0)), getSeatUuid(physicalSeatFor(1)), after.statusText);
                     }
                 } else {
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.illegal_move"), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.illegal_move"), true);
                 }
             }
             case "CHESS_DRAW" -> {
@@ -455,13 +454,13 @@ public class BoardGameBlockEntity extends BlockEntity {
                     // Opponent is seated -> requires opponent consent!
                     pendingRequestType = "UNDO";
                     pendingRequestSide = seatSide;
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.req_sent_undo"), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.req_sent_undo"), true);
                     syncToClients();
                     return;
                 }
                 int cd = getSoloCooldownSeconds();
                 if (cd > 0) {
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.cooldown_wait", cd), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.cooldown_wait", cd), true);
                     return;
                 }
                 if (engine.undo()) {
@@ -489,20 +488,20 @@ public class BoardGameBlockEntity extends BlockEntity {
                     // Opponent is seated -> requires opponent consent!
                     pendingRequestType = "RESET";
                     pendingRequestSide = seatSide;
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.req_sent_reset"), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.req_sent_reset"), true);
                     syncToClients();
                     return;
                 }
                 int cd = getSoloCooldownSeconds();
                 if (cd > 0) {
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.cooldown_wait", cd), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.cooldown_wait", cd), true);
                     return;
                 }
                 pendingRequestType = "";
                 pendingRequestSide = -1;
                 engine.reset();
                 restartOpening();
-                level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 0.8f);
+                level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 0.8f);
                 syncToClients();
             }
             case "APPROVE_REQ" -> {
@@ -518,14 +517,14 @@ public class BoardGameBlockEntity extends BlockEntity {
                 } else if ("RESET".equals(req)) {
                     engine.reset();
                     restartOpening();
-                    level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 0.8f);
+                    level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 0.8f);
                 } else if (req.startsWith("SWITCH:") && gameType.isGoOrGomoku()) {
                     BoardGameType nextType = BoardGameType.byId(req.substring("SWITCH:".length()));
                     if (nextType.isGoOrGomoku()) {
                         this.gameType = nextType;
                         this.engine = BoardGameEngine.create(nextType);
                         restartOpening();
-                        level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.0f);
+                        level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 1.0f);
                     }
                 }
                 syncToClients();
@@ -548,13 +547,13 @@ public class BoardGameBlockEntity extends BlockEntity {
                     // Opponent is seated -> requires opponent consent!
                     pendingRequestType = "SWITCH:" + nextType.id;
                     pendingRequestSide = seatSide;
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.req_sent_switch"), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.req_sent_switch"), true);
                     syncToClients();
                     return;
                 }
                 int cd = getSoloCooldownSeconds();
                 if (cd > 0) {
-                    player.displayClientMessage(Component.translatable("boardgames_for_minecraft.msg.cooldown_wait", cd), true);
+                    player.sendSystemMessage(Component.translatable("boardgames_for_minecraft.msg.cooldown_wait", cd), true);
                     return;
                 }
                 pendingRequestType = "";
@@ -562,7 +561,7 @@ public class BoardGameBlockEntity extends BlockEntity {
                 this.gameType = nextType;
                 this.engine = BoardGameEngine.create(nextType);
                 restartOpening();
-                level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.0f);
+                level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 1.0f);
                 syncToClients();
             }
             // ---- Go Interactive Scoring Phase (数子 / 标记死子与双方确认) ----
@@ -605,7 +604,7 @@ public class BoardGameBlockEntity extends BlockEntity {
                 if (p.length == 4 && shogi.setupMoveOrSwap(
                         Integer.parseInt(p[0]), Integer.parseInt(p[1]),
                         Integer.parseInt(p[2]), Integer.parseInt(p[3]))) {
-                    level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.2f);
+                    level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 1.2f);
                     syncToClients();
                 }
             }
@@ -627,7 +626,7 @@ public class BoardGameBlockEntity extends BlockEntity {
                 if (findSeatOf(player.getUUID()) < 0 || !(engine instanceof ShogiEngine shogi)) return;
                 String[] p = arg.split(",");
                 if (p.length == 2 && shogi.setupMoveToHand(Integer.parseInt(p[0]), Integer.parseInt(p[1]))) {
-                    level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.5f, 0.95f);
+                    level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.5f, 0.95f);
                     syncToClients();
                 }
             }
@@ -637,7 +636,7 @@ public class BoardGameBlockEntity extends BlockEntity {
                 if (p.length == 4 && shogi.setupPlaceFromHand(
                         Integer.parseInt(p[0]), Integer.parseInt(p[1]),
                         Integer.parseInt(p[2]), Integer.parseInt(p[3]))) {
-                    level.playSound(null, worldPosition, SoundEvents.WOOD_PLACE, SoundSource.BLOCKS, 0.6f, 1.25f);
+                    level.playSound(null, worldPosition, woodPlaceSound(), SoundSource.BLOCKS, 0.6f, 1.25f);
                     syncToClients();
                 }
             }
@@ -654,15 +653,84 @@ public class BoardGameBlockEntity extends BlockEntity {
         }
     }
 
+    private static net.minecraft.sounds.SoundEvent woodPlaceSound() {
+        //? if >=26.4 {
+        /*return SoundEvents.WOODEN_BUTTON_CLICK_ON;
+        *///?} else {
+        return SoundEvents.WOOD_PLACE;
+        //?}
+    }
+
     public void syncToClients() {
         boardSnapshot = null;
         setChanged();
-        if (level != null && !level.isClientSide) {
+        if (level != null && !level.isClientSide()) {
             BlockState state = getBlockState();
             level.sendBlockUpdated(worldPosition, state, state, 3);
         }
     }
 
+    //? if >=1.21.5 {
+    /*@Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        removeLinkedSeats();
+        super.preRemoveSideEffects(pos, state);
+    }
+    *///?}
+
+    //? if >=1.21.6 {
+    /*@Override
+    protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+        super.saveAdditional(output);
+        output.putString("GameType", gameType.id);
+        output.putString("EngineState", engine.serialize());
+        if (seat0Uuid != null) output.store("Seat0Uuid", net.minecraft.core.UUIDUtil.CODEC, seat0Uuid);
+        if (seat1Uuid != null) output.store("Seat1Uuid", net.minecraft.core.UUIDUtil.CODEC, seat1Uuid);
+        output.putString("Seat0Name", seat0Name);
+        output.putString("Seat1Name", seat1Name);
+        output.putString("PendingReqType", pendingRequestType);
+        output.putInt("PendingReqSide", pendingRequestSide);
+        output.putLong("SoloUnlockTick", soloUnlockTick);
+        output.putInt("FirstSeat", firstSeat);
+        output.putBoolean("OpeningDecided", openingDecided);
+    }
+
+    @Override
+    protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+        super.loadAdditional(input);
+        String gameTypeId = input.getStringOr("GameType", "");
+        String engineState = input.getStringOr("EngineState", "");
+        if (!gameTypeId.isEmpty()) {
+            BoardGameType loadedType = BoardGameType.byId(gameTypeId);
+            if (loadedType == BoardGameType.GOMOKU && GoGomokuEngine.isLegacyGomokuMatch(engineState))
+                loadedType = BoardGameType.GOMOKU_LEGACY;
+            if (loadedType != this.gameType) {
+                this.gameType = loadedType;
+                this.engine = BoardGameEngine.create(loadedType);
+            }
+        }
+        if (!engineState.isEmpty()) {
+            this.engine.deserialize(engineState);
+        }
+        this.seat0Uuid = input.read("Seat0Uuid", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        this.seat1Uuid = input.read("Seat1Uuid", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
+        this.seat0Name = input.getStringOr("Seat0Name", "");
+        this.seat1Name = input.getStringOr("Seat1Name", "");
+        this.pendingRequestType = input.getStringOr("PendingReqType", "");
+        this.pendingRequestSide = input.getIntOr("PendingReqSide", -1);
+        this.soloUnlockTick = input.getLongOr("SoloUnlockTick", 0L);
+        firstSeat = input.getIntOr("FirstSeat", 0) & 1;
+        openingDecided = input.getBooleanOr("OpeningDecided", false);
+        guessing = input.getBooleanOr("OpeningGuess", false);
+        choosingCount = guessing && input.getBooleanOr("ChoosingCount", false);
+        hiddenWhiteCount = 0;
+        openingFaces = input.getIntOr("OpeningFaces", 0);
+        openingGuess = input.getIntOr("OpeningGuessCount", 0);
+        openingGuesser = input.getInt("OpeningGuesser").orElse(guessing ? 1 : -1);
+        openingEnd = input.getLongOr("OpeningEnd", 0L);
+        boardSnapshot = null;
+    }
+    *///?} else {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
@@ -712,6 +780,7 @@ public class BoardGameBlockEntity extends BlockEntity {
         openingEnd = tag.getLong("OpeningEnd");
         boardSnapshot = null;
     }
+    //?}
 
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {

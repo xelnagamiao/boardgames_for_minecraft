@@ -1,0 +1,32 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "boardgames_for_minecraft"
+version = "${version}"
+displayName = "Boardgames for Minecraft"
+logoFile = "assets/boardgames_for_minecraft/icon.png"
+authors = "Salasasa"
+displayURL = "https://salasasa.cn"
+description = '''In-world 3D Shogi, Xiangqi (Chinese Chess), Chess, Go, and Gomoku tables for Minecraft.'''
+
+[[mixins]]
+config = "boardgames_furniture.mixins.json"
+
+[[mixins]]
+config = "boardgames_for_minecraft.mixins.json"
+
+[[dependencies.boardgames_for_minecraft]]
+modId = "neoforge"
+type = "required"
+versionRange = "[${neoforge_min},)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.boardgames_for_minecraft]]
+modId = "minecraft"
+type = "required"
+versionRange = "[${minecraft_version},)"
+ordering = "NONE"
+side = "BOTH"

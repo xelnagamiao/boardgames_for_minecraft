@@ -18,8 +18,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
+//? if <1.21.9 {
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -27,6 +28,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
+//? if >=1.21.9 {
+/*import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+*///?}
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,7 +50,15 @@ import java.util.Set;
  * realistically proportioned natural Tsuge-wood Shogi Koma pieces (with textured wood cross-sections,
  * 256x256 carved calligraphy tops, and ZERO colored rings on the piece model — only crisp bottom square frames).
  */
+//? if >=1.21.9 {
+/*public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardGameBlockEntity, BoardTableBlockEntityRenderer.State> {
+    public static final class State extends BlockEntityRenderState {
+        BoardGameBlockEntity be;
+        float partialTick;
+    }
+*///?} else {
 public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardGameBlockEntity> {
+//?}
     private record ShogiMobility(BoardState position, boolean[][] movable) {}
     private final WeakHashMap<BoardGameBlockEntity, ShogiMobility> shogiMobility = new WeakHashMap<>();
 
@@ -57,7 +74,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         shogiMobility.put(table, new ShogiMobility(state, movable));
         return movable;
     }
-    private static final ResourceLocation WHITE_TEX = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    private static final ResourceLocation WHITE_TEX = BoardGamesMod.id("textures/misc/white.png");
     private static final ResourceLocation SHOGI_BOARD_TEX = BoardGamesMod.id("textures/shogi/shogi_board.png");
     static final ResourceLocation CHESS_BOARD_TEX = BoardGamesMod.id("textures/block/chess_board.png");
     private static final ResourceLocation KOMA_SIDE_TEX = BoardGamesMod.id("textures/shogi/koma_wood_side.png");
@@ -148,7 +165,11 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
     private final Font font;
 
     public BoardTableBlockEntityRenderer(BlockEntityRendererProvider.Context ctx) {
+        //? if >=1.21.9 {
+        /*this.font = ctx.font();
+        *///?} else {
         this.font = ctx.getFont();
+        //?}
     }
 
     public static ResourceLocation getKomaTexture(int piece) {
@@ -166,16 +187,54 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                 BoardGamesMod.id("textures/xiangqi/xq_" + k + ".png"));
     }
 
+    //? if >=1.21.9 {
+    /*@Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(BoardGameBlockEntity be, State state, float partialTick,
+                                   Vec3 cameraPos, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
+        BlockEntityRenderer.super.extractRenderState(be, state, partialTick, cameraPos, crumblingOverlay);
+        state.be = be;
+        state.partialTick = partialTick;
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState cameraState) {
+        if (state.be == null) return;
+        var buffers = new SubmitBufferSource();
+        renderBoard(state.be, state.partialTick, poseStack, buffers, state.lightCoords, OverlayTexture.NO_OVERLAY);
+        buffers.flush(collector);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen() {
+        return true;
+    }
+    *///?} else {
     @Override
     public void render(BoardGameBlockEntity be, float partialTick, PoseStack poseStack,
                        MultiBufferSource buffers, int packedLight, int packedOverlay) {
+        renderBoard(be, partialTick, poseStack, buffers::getBuffer, packedLight, packedOverlay);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(BoardGameBlockEntity be) {
+        return be.getGameType() == BoardGameType.SHOGI || be.getGameType().isGoOrGomoku();
+    }
+    //?}
+
+    private void renderBoard(BoardGameBlockEntity be, float partialTick, PoseStack poseStack,
+                             RenderBuffers buffers, int packedLight, int packedOverlay) {
         BoardState state = be.getBoardState();
         BoardGameType type = state.type;
         BoardGameEngine engine = be.getEngine();
         var blockState = be.getBlockState();
         Direction facing = be.boardFacing();
         boolean mounted = blockState.getValue(BoardTableBlock.MOUNTED);
-        double distanceSquared = be.getBlockPos().distToCenterSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+        double distanceSquared = be.getBlockPos().distToCenterSqr(RenderCompat.camPos(RenderCompat.mainCamera(Minecraft.getInstance())));
         double topY = (blockState.getBlock() instanceof BoardTableBlock tb)
                 ? tb.getTableTopY(blockState)
                 : BoardTableBlock.TABLE_TOP_Y;
@@ -198,10 +257,10 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
 
         // 1. Textured Hon-Kaya Shogiban or larger 1.30x1.30 Goban surface + side tables/bowls
         if (type == BoardGameType.SHOGI) {
-            VertexConsumer boardVc = buffers.getBuffer(RenderType.entitySolid(SHOGI_BOARD_TEX));
+            VertexConsumer boardVc = buffers.getBuffer(RenderCompat.entitySolid(SHOGI_BOARD_TEX));
             drawQuadY(boardVc, mat, 0.0625f, 0.0625f, 0.9375f, 0.9375f, 0.0015f, 0xFFFFFFFF, packedLight);
 
-            VertexConsumer komadaiVc = buffers.getBuffer(RenderType.entitySolid(KOMADAI_TEX));
+            VertexConsumer komadaiVc = buffers.getBuffer(RenderCompat.entitySolid(KOMADAI_TEX));
             drawWrapKomadaiTable(komadaiVc, mat,
                     ClientBoardSelection.SENTE_KD_X0, ClientBoardSelection.SENTE_KD_Z0,
                     ClientBoardSelection.SENTE_KD_X1, ClientBoardSelection.SENTE_KD_Z1,
@@ -212,7 +271,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                     accessoryFloorY, KOMADAI_TOP_Y, mounted, packedLight);
         } else if (type == BoardGameType.CHESS) {
             float edge = (float) BoardTableBlock.CHESS_BOARD_EDGE;
-            drawQuadY(buffers.getBuffer(RenderType.entitySolid(CHESS_BOARD_TEX)), mat,
+            drawQuadY(buffers.getBuffer(RenderCompat.entitySolid(CHESS_BOARD_TEX)), mat,
                     edge, edge, 1 - edge, 1 - edge, 0.0015f, 0xFFFFFFFF, ChessPieces.displayLight(packedLight));
         } else if (type.isGoOrGomoku()) {
             ResourceLocation goTex = switch (type) {
@@ -222,7 +281,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                 case GO_9 -> GO_BOARD_9_TEX;
                 default -> GO_BOARD_19_TEX;
             };
-            VertexConsumer goVc = buffers.getBuffer(RenderType.entitySolid(goTex));
+            VertexConsumer goVc = buffers.getBuffer(RenderCompat.entitySolid(goTex));
             drawQuadY(goVc, mat, -0.15f, -0.15f, 1.15f, 1.15f, 0.0015f, 0xFFFFFFFF, packedLight);
 
             float bowlX = mounted ? 1.326f : 1.36f;
@@ -243,7 +302,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         }
 
         // 2. Translucent overlay pass (board overlays, active-turn frames, legal paths, hover)
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+        VertexConsumer vc = buffers.getBuffer(RenderCompat.entityTranslucent(WHITE_TEX));
 
         float cellHalf = cellHalfSize(type);
         float r = pieceRadius(type);
@@ -387,7 +446,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                 }
             }
             // 2. Opaque 3D turned-wood cylindrical beveled piece bodies
-            VertexConsumer xqSolidVc = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
+            VertexConsumer xqSolidVc = buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX));
             for (int y = 0; y < state.height; y++) {
                 for (int x = 0; x < state.width; x++) {
                     int piece = state.pieceAt(x, y);
@@ -413,7 +472,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                 }
             }
         } else if (type == BoardGameType.CHESS) {
-            VertexConsumer shadows = buffers.getBuffer(RenderType.entityTranslucent(ChessPieces.shadowTexture()));
+            VertexConsumer shadows = buffers.getBuffer(RenderCompat.entityTranslucent(ChessPieces.shadowTexture()));
             int chessLight = ChessPieces.displayLight(packedLight);
             for (int y = 0; y < state.height; y++) {
                 for (int x = 0; x < state.width; x++) {
@@ -425,7 +484,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                     ChessPieces.drawShadow(shadows, mat, code, cx, cz, selected, chessLight);
                 }
             }
-            VertexConsumer pieces = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
+            VertexConsumer pieces = buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX));
             for (int y = 0; y < state.height; y++) {
                 for (int x = 0; x < state.width; x++) {
                     int code = state.pieceAt(x, y);
@@ -495,7 +554,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
             }
 
             // 3. Opaque true 3D biconvex lenticular ("flying saucer") Go stones with smooth analytical lighting
-            VertexConsumer solidStoneVc = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
+            VertexConsumer solidStoneVc = buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX));
             for (int y = 0; y < state.height; y++) {
                 for (int x = 0; x < state.width; x++) {
                     int piece = state.pieceAt(x, y);
@@ -511,7 +570,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
             }
 
             // 4. Translucent dead stones, 3D ghost hover stone, and crisp circular markers
-            VertexConsumer transVc = buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+            VertexConsumer transVc = buffers.getBuffer(RenderCompat.entityTranslucent(WHITE_TEX));
             if (scoring) {
                 for (int y = 0; y < state.height; y++) {
                     for (int x = 0; x < state.width; x++) {
@@ -553,7 +612,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
 
         // 3. Shogi 3D pieces (pure natural wood sides + carved calligraphy top — ZERO colored bottom rings!)
         if (type == BoardGameType.SHOGI) {
-            VertexConsumer sideVc = buffers.getBuffer(RenderType.entitySolid(KOMA_SIDE_TEX));
+            VertexConsumer sideVc = buffers.getBuffer(RenderCompat.entitySolid(KOMA_SIDE_TEX));
             for (int y = 0; y < state.height; y++) {
                 for (int x = 0; x < state.width; x++) {
                     int piece = state.pieceAt(x, y);
@@ -573,7 +632,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                     float cz = (float) ClientBoardSelection.gridToBoardZ(type, y);
                     boolean lifted = ClientBoardSelection.isSelected(be.getBlockPos(), x, y);
                     float yBase = lifted ? 0.026f : 0.0038f;
-                    VertexConsumer komaVc = buffers.getBuffer(RenderType.entityCutoutNoCull(getKomaTexture(piece)));
+                    VertexConsumer komaVc = buffers.getBuffer(RenderCompat.entityCutoutNoCull(getKomaTexture(piece)));
                     drawShogiKomaTexturedTop(komaVc, mat, piece, cx, cz, r * shogiPieceScale(piece), yBase, packedLight);
                 }
             }
@@ -615,7 +674,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
      * Pass 2: Natural Tsuge-wood textured side walls (lifted when selected!)
      * Pass 3: 256x256 carved calligraphy top faces
      */
-    private void renderKomadaiPieces(BoardGameBlockEntity be, MultiBufferSource buffers, Matrix4f mat,
+    private void renderKomadaiPieces(BoardGameBlockEntity be, RenderBuffers buffers, Matrix4f mat,
                                      BoardState state, BoardGameEngine engine, boolean sente, float pulse, int light) {
         int side = sente ? 0 : 1;
         int[] hand = sente ? state.hand0 : state.hand1;
@@ -642,7 +701,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         }
 
         // Pass 1: Hover/selection fills inside & below the 4-sided square outline so edges never disappear
-        VertexConsumer uiVc = buffers.getBuffer(RenderType.entityTranslucent(WHITE_TEX));
+        VertexConsumer uiVc = buffers.getBuffer(RenderCompat.entityTranslucent(WHITE_TEX));
         for (int i = 0; i < total; i++) {
             int kind = flat.get(i);
             float[] pos = ClientBoardSelection.komadaiFlatSlotPos(sente, i, total);
@@ -664,7 +723,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         }
 
         // Pass 2: Textured Tsuge-wood side walls (all pieces sit flat side-by-side, never stacked)
-        VertexConsumer sideVc = buffers.getBuffer(RenderType.entitySolid(KOMA_SIDE_TEX));
+        VertexConsumer sideVc = buffers.getBuffer(RenderCompat.entitySolid(KOMA_SIDE_TEX));
         for (int i = 0; i < total; i++) {
             int kind = flat.get(i);
             float[] pos = ClientBoardSelection.komadaiFlatSlotPos(sente, i, total);
@@ -683,7 +742,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
             float scaleR = kr * shogiPieceScale(signed);
             boolean selected = ClientBoardSelection.isDropIndexSelected(be.getBlockPos(), side, i);
             float yBase = KOMADAI_TOP_Y + 0.002f + (selected ? 0.020f : 0.0f);
-            VertexConsumer topVc = buffers.getBuffer(RenderType.entityCutoutNoCull(getKomaTexture(signed)));
+            VertexConsumer topVc = buffers.getBuffer(RenderCompat.entityCutoutNoCull(getKomaTexture(signed)));
             drawShogiKomaTexturedTop(topVc, mat, signed, pos[0], pos[1], scaleR, yBase, light);
         }
     }
@@ -826,22 +885,6 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         drawBox(vc, mat, cx - r, y0, cz - r, cx + r, y0 + h, cz + r, topColor, sideColor, light);
     }
 
-    private void drawFlatLabel(PoseStack poseStack, MultiBufferSource buffers, String text,
-                               float cx, float y, float cz, boolean flip180, float targetSize, int color, int light) {
-        poseStack.pushPose();
-        poseStack.translate(cx, y, cz);
-        poseStack.mulPose(Axis.XP.rotationDegrees(90f));
-        if (flip180) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(180f));
-        }
-        float scale = targetSize / 10.0f;
-        poseStack.scale(scale, scale, scale);
-        int w = font.width(text);
-        font.drawInBatch(text, -w / 2f, -4f, color, false, poseStack.last().pose(), buffers,
-                Font.DisplayMode.NORMAL, 0, light);
-        poseStack.popPose();
-    }
-
     private void drawGrid(VertexConsumer vc, Matrix4f mat, BoardGameType type, int light) {
         float m = (float) ClientBoardSelection.margin(type);
         float span = 1.0f - 2.0f * m;
@@ -909,7 +952,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
     }
 
     private static void drawOpening(BoardGameBlockEntity be, float partialTick, PoseStack poses,
-                                    MultiBufferSource buffers, int light) {
+                                    RenderBuffers buffers, int light) {
         var type = be.getGameType();
         float age = be.openingElapsed(partialTick);
         if (be.isGuessingFirst()) {
@@ -918,7 +961,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         }
         if (type.isGoFamily()) {
             // Use playing dimensions on every board. Reveal in two rows without tossing or scaling.
-            var stones = buffers.getBuffer(RenderType.entitySolid(WHITE_TEX));
+            var stones = buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX));
             float radius = pieceRadius(type);
             float spacing = radius * 2.25f;
             for (int i = 0; i < be.openingFaces(); i++) {
@@ -957,7 +1000,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                 poses.mulPose(Axis.XP.rotationDegrees(180));
                 drawChessDiscFace(buffers, poses.last().pose(), -face, 0, 0, radius, 0, light, false);
             } else {
-                drawGoStoneMesh(buffers.getBuffer(RenderType.entitySolid(WHITE_TEX)), matrix, 0, 0,
+                drawGoStoneMesh(buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX)), matrix, 0, 0,
                         pieceRadius(type), be.physicalSeatFor(0) == 0, 255, light, 2);
             }
             poses.popPose();
@@ -969,8 +1012,8 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         drawGoStoneMesh(vc, mat, cx, cz, r, isBlack, alpha, light, step, false);
     }
 
-    static void drawMagneticGoStone(MultiBufferSource buffers, Matrix4f mat, int code, float radius, int light) {
-        drawGoStoneMesh(buffers.getBuffer(RenderType.entitySolid(WHITE_TEX)), mat, 0, 0, radius,
+    static void drawMagneticGoStone(RenderBuffers buffers, Matrix4f mat, int code, float radius, int light) {
+        drawGoStoneMesh(buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX)), mat, 0, 0, radius,
                 code > 0, 255, light, 1, true);
     }
 
@@ -1151,28 +1194,28 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         }
     }
 
-    static void drawDisplayPiece(MultiBufferSource buffers, Matrix4f mat, BoardGameType type,
+    static void drawDisplayPiece(RenderBuffers buffers, Matrix4f mat, BoardGameType type,
                                  int code, float radius, int light) {
         if (type == BoardGameType.SHOGI) {
             float size = radius * shogiPieceScale(code);
-            drawShogiKomaTexturedSides(buffers.getBuffer(RenderType.entitySolid(KOMA_SIDE_TEX)), mat, code, 0, 0, size, 0, light);
-            drawShogiKomaTexturedTop(buffers.getBuffer(RenderType.entityCutoutNoCull(getKomaTexture(code))), mat, code, 0, 0, size, 0, light);
+            drawShogiKomaTexturedSides(buffers.getBuffer(RenderCompat.entitySolid(KOMA_SIDE_TEX)), mat, code, 0, 0, size, 0, light);
+            drawShogiKomaTexturedTop(buffers.getBuffer(RenderCompat.entityCutoutNoCull(getKomaTexture(code))), mat, code, 0, 0, size, 0, light);
         } else if (type == BoardGameType.XIANGQI) {
             float thickness = radius * 0.53f;
-            drawXiangqiPiece3DBody(buffers.getBuffer(RenderType.entitySolid(WHITE_TEX)), mat, 0, 0, radius, 0, thickness, code > 0, light);
+            drawXiangqiPiece3DBody(buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX)), mat, 0, 0, radius, 0, thickness, code > 0, light);
             drawXiangqiPieceTexturedTop(buffers.getBuffer(XiangqiFaceRenderType.face(getXiangqiPieceTexture(code))), mat,
                     0, 0, radius, thickness, false, light);
         } else if (type == BoardGameType.CHESS) {
             float height = radius * 0.43f;
-            drawXiangqiPiece3DBody(buffers.getBuffer(RenderType.entitySolid(WHITE_TEX)), mat,
+            drawXiangqiPiece3DBody(buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX)), mat,
                     0, 0, radius, 0, height, code > 0, light);
             drawChessDiscFace(buffers, mat, code, 0, 0, radius, height, light, false);
         } else {
-            drawGoStoneBiconvex3D(buffers.getBuffer(RenderType.entitySolid(WHITE_TEX)), mat, 0, 0, radius, code > 0, 255, light);
+            drawGoStoneBiconvex3D(buffers.getBuffer(RenderCompat.entitySolid(WHITE_TEX)), mat, 0, 0, radius, code > 0, 255, light);
         }
     }
 
-    private static void drawChessDiscFace(MultiBufferSource buffers, Matrix4f mat, int code,
+    private static void drawChessDiscFace(RenderBuffers buffers, Matrix4f mat, int code,
                                          float x, float z, float radius, float top, int light, boolean flip) {
         drawXiangqiPieceTexturedTop(buffers.getBuffer(XiangqiFaceRenderType.face(ChessPieces.discFace(code))),
                 mat, x, z, radius, top, 0.49f, flip, light);
@@ -1254,11 +1297,6 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         vc.addVertex(mat, x1, y0, z1).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
         vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
         vc.addVertex(mat, x0, y1, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-    }
-
-    @Override
-    public boolean shouldRenderOffScreen(BoardGameBlockEntity be) {
-        return be.getGameType() == BoardGameType.SHOGI || be.getGameType().isGoOrGomoku();
     }
 
     @Override

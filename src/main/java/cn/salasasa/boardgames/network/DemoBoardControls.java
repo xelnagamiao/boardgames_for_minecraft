@@ -4,12 +4,12 @@ import cn.salasasa.boardgames.block.DemoBoardTarget;
 import cn.salasasa.boardgames.blockentity.DemoBoardBlockEntity;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import cn.salasasa.boardgames.engine.DemoBoardLayout.Cell;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import cn.salasasa.boardgames.platform.BoardGamesPlatform;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -21,24 +21,23 @@ public final class DemoBoardControls {
 
     private DemoBoardControls() {}
 
-    public static void register() {
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
-            var held = HELD.remove(handler.player.getUUID());
-            if (held != null) held.board().cancelCarry(handler.player.getUUID(), held.revision());
-        });
-        ServerTickEvents.END_SERVER_TICK.register(server -> HELD.entrySet().removeIf(entry -> {
+    public static void onPlayerDisconnect(ServerPlayer player) {
+        var held = HELD.remove(player.getUUID());
+        if (held != null) held.board().cancelCarry(player.getUUID(), held.revision());
+    }
+
+    public static void onServerTick(MinecraftServer server) {
+        HELD.entrySet().removeIf(entry -> {
             ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
             var held = entry.getValue();
             if (player != null && current(player, held)) return false;
             held.board().cancelCarry(entry.getKey(), held.revision());
             if (player != null) sendHeld(player, null);
             return true;
-        }));
-        ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DemoClickPayload.TYPE, (click, context) ->
-                context.server().execute(() -> click(context.player(), click)));
+        });
     }
 
-    private static void click(ServerPlayer player, BoardGamePayloads.DemoClickPayload click) {
+    public static void handleClick(ServerPlayer player, BoardGamePayloads.DemoClickPayload click) {
         if (player.isSpectator() || !player.mayBuild() || !Float.isFinite(click.yaw())
                 || !Float.isFinite(click.pitch()) || Math.abs(click.pitch()) > 90) return;
         UUID id = player.getUUID();
@@ -89,10 +88,10 @@ public final class DemoBoardControls {
 
     private static void sendHeld(ServerPlayer player, Held held) {
         if (held == null) {
-            ServerPlayNetworking.send(player, new BoardGamePayloads.DemoHeldPayload(BlockPos.ZERO, 0, 0, -1, -1));
+            BoardGamesPlatform.get().sendToPlayer(player, new BoardGamePayloads.DemoHeldPayload(BlockPos.ZERO, 0, 0, -1, -1));
         } else {
             var cell = held.origin();
-            ServerPlayNetworking.send(player, new BoardGamePayloads.DemoHeldPayload(held.board().getBlockPos(),
+            BoardGamesPlatform.get().sendToPlayer(player, new BoardGamePayloads.DemoHeldPayload(held.board().getBlockPos(),
                     held.revision(), held.code(), cell == null ? -1 : cell.column(), cell == null ? -1 : cell.row()));
         }
     }

@@ -1,6 +1,26 @@
 package cn.salasasa.boardgames.client.render;
 
 import cn.salasasa.boardgames.BoardGamesMod;
+//? if >=1.21.11 {
+/*import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.ResourceLocation;
+
+final class XiangqiFaceRenderType {
+    private static final RenderType BOARD_GRAIN = RenderTypes.entityTranslucent(
+            BoardGamesMod.id("textures/shogi/koma_wood_side.png"));
+
+    private XiangqiFaceRenderType() {}
+
+    static RenderType face(ResourceLocation texture) {
+        return RenderTypes.entitySolid(texture);
+    }
+
+    static RenderType boardGrain() {
+        return BOARD_GRAIN;
+    }
+}
+*///?} else {
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.RenderType;
@@ -42,3 +62,4 @@ abstract class XiangqiFaceRenderType extends RenderType {
         return BOARD_GRAIN;
     }
 }
+//?}

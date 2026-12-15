@@ -19,7 +19,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -35,17 +35,19 @@ import java.util.List;
  * and sitting in either chair seamlessly seats the player into the board on top!
  */
 public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
 
     public BoardgameFurnitureTableBlock(Properties properties) {
         super(properties);
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 
+    //? if <26.3 {
     @Override
     protected MapCodec<BoardgameFurnitureTableBlock> codec() {
         return simpleCodec(BoardgameFurnitureTableBlock::new);
     }
+    //?}
 
     @Override
     protected RenderShape getRenderShape(BlockState state) {
@@ -79,6 +81,14 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
         if (level instanceof ServerLevel server && !oldState.is(this)) refreshAround(server, pos);
     }
 
+    //? if >=1.21.5 {
+    /*@Override
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        removeChairs(level, pos);
+        refreshAround(level, pos);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    }
+    *///?} else {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel server) {
@@ -87,6 +97,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+    //?}
 
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
@@ -107,7 +118,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) ensureChairs(level, pos, state);
+        if (!level.isClientSide()) ensureChairs(level, pos, state);
         return InteractionResult.PASS;
     }
 

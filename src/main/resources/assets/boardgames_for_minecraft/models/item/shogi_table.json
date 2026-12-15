@@ -1,7 +1,7 @@
 {
   "parent": "boardgames_for_minecraft:block/shogi_table",
   "textures": {
-    "top": "boardgames_for_minecraft:item/shogi_table"
+    "top": "boardgames_for_minecraft:block/item_shogi_table"
   },
   "display": {
     "gui": {

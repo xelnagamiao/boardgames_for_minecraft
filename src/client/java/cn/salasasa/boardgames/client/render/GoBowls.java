@@ -4,15 +4,13 @@ import cn.salasasa.boardgames.BoardGamesMod;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 final class GoBowls {
     private static final ResourceLocation WOOD = BoardGamesMod.id("textures/go/goke_wood.png");
-    private static final ResourceLocation STONE_SURFACE = ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+    private static final ResourceLocation STONE_SURFACE = cn.salasasa.boardgames.BoardGamesMod.id("textures/misc/white.png");
     private static final int SEGMENTS = 40;
     private static final float[] COS = new float[SEGMENTS + 1];
     private static final float[] SIN = new float[SEGMENTS + 1];
@@ -71,12 +69,12 @@ final class GoBowls {
 
     private GoBowls() {}
 
-    static void draw(PoseStack pose, MultiBufferSource buffers, float x, float y, float z,
+    static void draw(PoseStack pose, RenderBuffers buffers, float x, float y, float z,
                      boolean black, boolean detailed, int light) {
         pose.pushPose();
         pose.translate(x, y, z);
-        drawWood(PROFILE, buffers.getBuffer(RenderType.entitySolid(WOOD)), pose.last().pose(), detailed ? 1 : 2, light);
-        VertexConsumer stones = buffers.getBuffer(RenderType.entitySolid(STONE_SURFACE));
+        drawWood(PROFILE, buffers.getBuffer(RenderCompat.entitySolid(WOOD)), pose.last().pose(), detailed ? 1 : 2, light);
+        VertexConsumer stones = buffers.getBuffer(RenderCompat.entitySolid(STONE_SURFACE));
         if (!black) pose.mulPose(Axis.YP.rotationDegrees(123));
         for (int i = detailed ? 0 : 7; i < STONES.length; i++) {
             Stone stone = STONES[i];
@@ -90,10 +88,10 @@ final class GoBowls {
         pose.popPose();
     }
 
-    static void drawLid(PoseStack pose, MultiBufferSource buffers, int light) {
+    static void drawLid(PoseStack pose, RenderBuffers buffers, int light) {
         pose.pushPose();
         pose.translate(.5, .003, .5);
-        drawWood(LID, buffers.getBuffer(RenderType.entitySolid(WOOD)), pose.last().pose(), 1, light);
+        drawWood(LID, buffers.getBuffer(RenderCompat.entitySolid(WOOD)), pose.last().pose(), 1, light);
         pose.popPose();
     }
 

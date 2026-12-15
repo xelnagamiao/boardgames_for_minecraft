@@ -44,7 +44,7 @@ public record DemoBoardTarget(BlockPos pos, double x, double y, double distance)
     public static DemoBoardTarget intersect(DemoBoardBlockEntity board, Vec3 eye, Vec3 direction) {
         var pos = board.getBlockPos();
         var front = board.getBlockState().getValue(DemoBoardBlock.FACING);
-        var normal = Vec3.atLowerCornerOf(front.getNormal());
+        var normal = new Vec3(front.getStepX(), front.getStepY(), front.getStepZ());
         double slope = direction.dot(normal);
         if (slope >= -1.0e-6) return null;
         var origin = Vec3.atBottomCenterOf(pos);

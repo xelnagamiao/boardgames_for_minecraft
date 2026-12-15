@@ -13,19 +13,22 @@
   "license": "MIT",
   "icon": "assets/boardgames_for_minecraft/icon.png",
   "environment": "*",
-  "mixins": ["boardgames_furniture.mixins.json", "boardgames_for_minecraft.mixins.json"],
+  "mixins": [
+    "boardgames_furniture.mixins.json",
+    "boardgames_for_minecraft.mixins.json"
+  ],
   "entrypoints": {
     "main": [
-      "cn.salasasa.boardgames.BoardGamesMod"
+      "cn.salasasa.boardgames.fabric.FabricBoardGamesMod"
     ],
     "client": [
-      "cn.salasasa.boardgames.client.BoardGamesClient"
+      "cn.salasasa.boardgames.fabric.FabricBoardGamesClient"
     ]
   },
   "depends": {
     "fabricloader": ">=${loader_version}",
     "minecraft": "${minecraft_version}",
-    "java": ">=21",
+    "java": ">=${java_version}",
     "fabric-api": ">=${fabric_api_version}"
   }
 }

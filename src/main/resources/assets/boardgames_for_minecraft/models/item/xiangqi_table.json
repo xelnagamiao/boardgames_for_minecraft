@@ -1,7 +1,7 @@
 {
   "parent": "boardgames_for_minecraft:block/xiangqi_table",
   "textures": {
-    "top": "boardgames_for_minecraft:item/xiangqi_table"
+    "top": "boardgames_for_minecraft:block/item_xiangqi_table"
   },
   "display": {
     "gui": {

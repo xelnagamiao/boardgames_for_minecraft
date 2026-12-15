@@ -4,7 +4,7 @@ import cn.salasasa.boardgames.blockentity.BoardGameBlockEntity;
 import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
 import com.mojang.serialization.MapCodec;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import cn.salasasa.boardgames.platform.BoardGamesPlatform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,7 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -39,7 +39,7 @@ import org.jetbrains.annotations.Nullable;
  * - Xiangqi & Go/Gomoku: 1x1 tables that open the 2D top-down view by default.
  */
 public class BoardTableBlock extends BaseEntityBlock {
-    public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
+    public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty MOUNTED = BooleanProperty.create("mounted");
     public static final double TABLE_TOP_Y = 0.09375; // 1.5 / 16 block height (Thin portable Xiangqi board)
     public static final double CHESS_BOARD_WIDTH = 1.125;
@@ -106,10 +106,12 @@ public class BoardTableBlock extends BaseEntityBlock {
         return MOUNTED_XIANGQI_TOP_Y;
     }
 
+    //? if <26.3 {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         throw new UnsupportedOperationException("Codec not used for direct registration");
     }
+    //?}
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
@@ -130,11 +132,22 @@ public class BoardTableBlock extends BaseEntityBlock {
         return board.setValue(MOUNTED, false);
     }
 
+    //? if >=1.21.2 {
+    /*@Override
+    protected BlockState updateShape(BlockState state, net.minecraft.world.level.LevelReader level,
+                                     net.minecraft.world.level.ScheduledTickAccess ticks, BlockPos pos,
+                                     Direction side, BlockPos neighborPos, BlockState neighbor,
+                                     net.minecraft.util.RandomSource random) {
+        return side == Direction.DOWN ? fitSupport(state, neighbor)
+                : super.updateShape(state, level, ticks, pos, side, neighborPos, neighbor, random);
+    }
+    *///?} else {
     @Override
     protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
                                      BlockPos pos, BlockPos neighborPos) {
         return side == Direction.DOWN ? fitSupport(state, neighbor) : super.updateShape(state, side, neighbor, level, pos, neighborPos);
     }
+    //?}
 
     @Override
     public RenderShape getRenderShape(BlockState state) {
@@ -159,7 +172,7 @@ public class BoardTableBlock extends BaseEntityBlock {
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        if (!level.isClientSide) {
+        if (!level.isClientSide()) {
             BlockState supportedState = fitSupport(state, level.getBlockState(pos.below()));
             if (!supportedState.equals(state)) {
                 level.setBlockAndUpdate(pos, supportedState);
@@ -177,7 +190,7 @@ public class BoardTableBlock extends BaseEntityBlock {
         if (level instanceof net.minecraft.server.level.ServerLevel server && state.getValue(MOUNTED)) {
             BoardgameFurnitureTableBlock.refreshAround(server, pos.below());
         }
-        if (!level.isClientSide && usesZabuton() && !isOnFurnitureTable(level, pos)) {
+        if (!level.isClientSide() && usesZabuton() && !isOnFurnitureTable(level, pos)) {
             if (level.getBlockEntity(pos) instanceof BoardGameBlockEntity be) {
                 be.ensureZabutons();
             }
@@ -197,9 +210,18 @@ public class BoardTableBlock extends BaseEntityBlock {
         return level.getBlockState(pos.below()).getBlock() instanceof BoardgameFurnitureTableBlock;
     }
 
+    //? if >=1.21.5 {
+    /*@Override
+    protected void affectNeighborsAfterRemoval(BlockState state, net.minecraft.server.level.ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (isOnFurnitureTable(level, pos)) {
+            BoardgameFurnitureTableBlock.refreshAround(level, pos.below());
+        }
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+    }
+    *///?} else {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+        if (!state.is(newState.getBlock()) && !level.isClientSide()) {
             if (level instanceof net.minecraft.server.level.ServerLevel server && isOnFurnitureTable(level, pos)) {
                 BoardgameFurnitureTableBlock.refreshAround(server, pos.below());
             }
@@ -209,10 +231,11 @@ public class BoardTableBlock extends BaseEntityBlock {
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
+    //?}
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (level.isClientSide) {
+        if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.PASS;
@@ -228,7 +251,7 @@ public class BoardTableBlock extends BaseEntityBlock {
             if (seated && isOnFurnitureTable(level, pos)) return InteractionResult.CONSUME;
         }
 
-        ServerPlayNetworking.send(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(pos));
+        BoardGamesPlatform.get().sendToPlayer(serverPlayer, new BoardGamePayloads.OpenBoardScreenPayload(pos));
         return InteractionResult.CONSUME;
     }
 

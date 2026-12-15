@@ -6,7 +6,6 @@ import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.engine.BoardState;
 import cn.salasasa.boardgames.engine.chess.ChessEngine;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.AABB;
@@ -41,7 +40,9 @@ public final class ChessPieces {
     static ResourceLocation shadowTexture() { return SHADOW; }
 
     static int displayLight(int light) {
-        return LightTexture.pack(Math.max(10, LightTexture.block(light)), LightTexture.sky(light));
+        int block = Math.max(10, (light & 0xFFFF) >> 4);
+        int sky = (light >>> 20) & 0xFFFF;
+        return (block << 4) | (sky << 20);
     }
 
     static void draw(VertexConsumer vc, Matrix4f mat, int code, float x, float y, float z, int light) {

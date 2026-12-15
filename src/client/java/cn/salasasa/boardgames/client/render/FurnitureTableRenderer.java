@@ -3,26 +3,74 @@ package cn.salasasa.boardgames.client.render;
 import cn.salasasa.boardgames.block.FurnitureLayout;
 import cn.salasasa.boardgames.blockentity.FurnitureTableBlockEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
+//? if <1.21.9 {
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+//?}
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
+//? if >=1.21.9 {
+/*import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+*///?}
 
 import static cn.salasasa.boardgames.block.FurnitureLayout.*;
 
+//? if >=1.21.9 {
+/*public final class FurnitureTableRenderer implements BlockEntityRenderer<FurnitureTableBlockEntity, FurnitureTableRenderer.State> {
+    public static final class State extends BlockEntityRenderState {
+        FurnitureTableBlockEntity table;
+    }
+*///?} else {
 public final class FurnitureTableRenderer implements BlockEntityRenderer<FurnitureTableBlockEntity> {
+//?}
     static final ResourceLocation OAK = ResourceLocation.withDefaultNamespace("textures/block/stripped_oak_log.png");
 
     public FurnitureTableRenderer(BlockEntityRendererProvider.Context context) {}
 
+    //? if >=1.21.9 {
+    /*@Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(FurnitureTableBlockEntity table, State state, float partialTick,
+                                   Vec3 cameraPos, @Nullable ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
+        BlockEntityRenderer.super.extractRenderState(table, state, partialTick, cameraPos, crumblingOverlay);
+        state.table = table;
+    }
+
+    @Override
+    public void submit(State state, PoseStack pose, SubmitNodeCollector collector, CameraRenderState cameraState) {
+        if (state.table == null) return;
+        var buffers = new SubmitBufferSource();
+        renderTable(state.table, pose, buffers, state.lightCoords);
+        buffers.flush(collector);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen() { return true; }
+    *///?} else {
     @Override
     public void render(FurnitureTableBlockEntity table, float partialTick, PoseStack pose,
                        MultiBufferSource buffers, int light, int overlay) {
+        renderTable(table, pose, buffers::getBuffer, light);
+    }
+
+    @Override
+    public boolean shouldRenderOffScreen(FurnitureTableBlockEntity table) { return true; }
+    //?}
+
+    private void renderTable(FurnitureTableBlockEntity table, PoseStack pose, RenderBuffers buffers, int light) {
         var level = table.getLevel();
         if (level == null) return;
         var footprint = FurnitureLayout.around(level, table.getBlockPos());
-        var wood = buffers.getBuffer(RenderType.entitySolid(OAK));
+        var wood = buffers.getBuffer(RenderCompat.entitySolid(OAK));
         var mat = pose.last().pose();
         for (int z = 0; z < 4; z++) {
             for (int x = 0; x < 4; x++) {
@@ -47,7 +95,4 @@ public final class FurnitureTableRenderer implements BlockEntityRenderer<Furnitu
             }
         }
     }
-
-    @Override
-    public boolean shouldRenderOffScreen(FurnitureTableBlockEntity table) { return true; }
 }
