@@ -1,5 +1,7 @@
 # boardgames_for_minecraft 开发文档
 
+[简体中文](README.md) | [English](README.en.md)
+
 ## 项目简介
 
 Boardgames for Minecraft 是一款基于 Fabric 的 Minecraft 棋类模组，支持围棋、五子棋、中国象棋、国际象棋和日本将棋。模组提供实体棋盘、双人对局、旁观、棋谱查看和演示挂盘功能。
