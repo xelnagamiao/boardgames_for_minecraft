@@ -68,8 +68,7 @@ public final class ChessPieces {
     }
 
     private static void shadowVertex(VertexConsumer vc, Matrix4f mat, float x, float z, int u, int v, int color, int light) {
-        vc.addVertex(mat, x, 0.0019f, z).setColor(color).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+        RenderCompat.v(vc, mat, x, 0.0019f, z, color, u, v, light, 0, 1, 0);
     }
 
     /** Returns the frontmost piece struck by a board-local ray, if any. */
@@ -105,10 +104,7 @@ public final class ChessPieces {
 
     private record Vertex(Vec3 point, Vec3 normal, int lightWood, int darkWood) {
         void draw(VertexConsumer vc, Matrix4f mat, int side, float x, float y, float z, int light) {
-            vc.addVertex(mat, x + (float) point.x, y + (float) point.y, z + (float) point.z)
-                    .setColor(side == 0 ? lightWood : darkWood).setUv(0.5f, 0.5f)
-                    .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light)
-                    .setNormal((float) normal.x, (float) normal.y, (float) normal.z);
+            RenderCompat.v(vc, mat, x + (float) point.x, y + (float) point.y, z + (float) point.z, side == 0 ? lightWood : darkWood, 0.5f, 0.5f, light, (float) normal.x, (float) normal.y, (float) normal.z);
         }
     }
 

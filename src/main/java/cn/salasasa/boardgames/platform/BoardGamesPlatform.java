@@ -1,7 +1,9 @@
 package cn.salasasa.boardgames.platform;
 
 import net.minecraft.core.BlockPos;
+//? if >=1.20.5 {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
@@ -13,10 +15,14 @@ import java.util.Objects;
 import java.util.function.BiFunction;
 
 /**
- * Minimal loader abstraction for common/server operations (Fabric / NeoForge).
+ * Minimal loader abstraction for common/server operations (Fabric / NeoForge / Forge).
  */
 public interface BoardGamesPlatform {
+    //? if >=1.20.5 {
     void sendToPlayer(ServerPlayer player, CustomPacketPayload payload);
+    //?} else {
+    /*void sendToPlayer(ServerPlayer player, Object payload);
+    *///?}
 
     CreativeModeTab.Builder creativeTabBuilder();
 

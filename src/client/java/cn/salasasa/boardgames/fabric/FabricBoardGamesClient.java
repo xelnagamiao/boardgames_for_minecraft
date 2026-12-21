@@ -31,12 +31,17 @@ import net.minecraft.core.Registry;
 *///?} else {
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 //?}
+//? if >=1.20.5 {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?} else {
+/*import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+*///?}
 
 public final class FabricBoardGamesClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BoardGamesClientPlatform.init(new BoardGamesClientPlatform() {
+            //? if >=1.20.5 {
             @Override
             public void sendToServer(CustomPacketPayload payload) {
                 ClientPlayNetworking.send(payload);
@@ -46,6 +51,24 @@ public final class FabricBoardGamesClient implements ClientModInitializer {
             public boolean canSendToServer(CustomPacketPayload.Type<?> type) {
                 return ClientPlayNetworking.canSend(type);
             }
+            //?} else {
+            /*@Override
+            public void sendToServer(Object payload) {
+                var buf = PacketByteBufs.create();
+                if (payload instanceof BoardGamePayloads.TableActionPayload p) {
+                    p.encode(buf);
+                    ClientPlayNetworking.send(BoardGamePayloads.TABLE_ACTION_ID, buf);
+                } else if (payload instanceof BoardGamePayloads.DemoClickPayload p) {
+                    p.encode(buf);
+                    ClientPlayNetworking.send(BoardGamePayloads.DEMO_CLICK_ID, buf);
+                }
+            }
+
+            @Override
+            public boolean canSendToServer(ResourceLocation id) {
+                return ClientPlayNetworking.canSend(id);
+            }
+            *///?}
 
             //? if <1.21.4 {
             @Override
@@ -83,10 +106,21 @@ public final class FabricBoardGamesClient implements ClientModInitializer {
         HudRenderCallback.EVENT.register((graphics, tickCounter) -> BoardGamesClient.onRenderHud(graphics));
         //?}
 
+        //? if >=1.20.5 {
         ClientPlayNetworking.registerGlobalReceiver(BoardGamePayloads.OpenBoardScreenPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> BoardGamesClient.handleOpenBoardScreen(context.client(), payload)));
         ClientPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DemoHeldPayload.TYPE, (payload, context) ->
                 context.client().execute(() -> BoardGamesClient.handleDemoHeld(payload)));
+        //?} else {
+        /*ClientPlayNetworking.registerGlobalReceiver(BoardGamePayloads.OPEN_BOARD_SCREEN_ID, (client, handler, buf, sender) -> {
+            var payload = BoardGamePayloads.OpenBoardScreenPayload.decode(buf);
+            client.execute(() -> BoardGamesClient.handleOpenBoardScreen(client, payload));
+        });
+        ClientPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DEMO_HELD_ID, (client, handler, buf, sender) -> {
+            var payload = BoardGamePayloads.DemoHeldPayload.decode(buf);
+            client.execute(() -> BoardGamesClient.handleDemoHeld(payload));
+        });
+        *///?}
     }
 }
 //?}

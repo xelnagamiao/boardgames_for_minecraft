@@ -1,7 +1,11 @@
 package cn.salasasa.boardgames.block;
 
 import cn.salasasa.boardgames.blockentity.DemoBoardBlockEntity;
+//? if >=1.20.5 {
 import com.mojang.serialization.MapCodec;
+//?} else {
+/*import net.minecraft.world.InteractionHand;
+*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,7 +69,7 @@ public class DemoBoardBlock extends BaseEntityBlock {
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 
-    //? if <26.3 {
+    //? if >=1.20.5 && <26.3 {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         throw new UnsupportedOperationException("Codec not used for direct registration");
@@ -110,8 +114,19 @@ public class DemoBoardBlock extends BaseEntityBlock {
         return new DemoBoardBlockEntity(pos, state);
     }
 
+    //? if >=1.20.5 {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return handleUse(level, pos, player);
+    }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return handleUse(level, pos, player);
+    }
+    *///?}
+
+    private InteractionResult handleUse(Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         if (!(player instanceof ServerPlayer)) return InteractionResult.PASS;
         if (!(level.getBlockEntity(pos) instanceof DemoBoardBlockEntity be)) return InteractionResult.PASS;

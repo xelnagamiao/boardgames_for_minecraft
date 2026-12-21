@@ -44,7 +44,6 @@ final class FurnitureWood {
 
     private static void vertex(VertexConsumer wood, Matrix4f mat, float x, float y, float z, float u, float v,
                                int nx, int ny, int nz, int tint, int light) {
-        wood.addVertex(mat, x, y, z).setColor(tint, tint, tint, 255).setUv(u, v)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+        RenderCompat.v(wood, mat, x, y, z, tint, tint, tint, 255, u, v, light, nx, ny, nz);
     }
 }

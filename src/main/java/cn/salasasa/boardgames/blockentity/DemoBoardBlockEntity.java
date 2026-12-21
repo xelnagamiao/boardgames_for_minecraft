@@ -7,7 +7,9 @@ import cn.salasasa.boardgames.engine.BoardState;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import cn.salasasa.boardgames.engine.DemoBoardLayout.Cell;
 import net.minecraft.core.BlockPos;
+//? if >=1.20.5 {
 import net.minecraft.core.HolderLookup;
+//?}
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -231,10 +233,44 @@ public class DemoBoardBlockEntity extends BlockEntity {
             }
         });
     }
-    *///?} else {
+    *///?} else if >=1.20.5 {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        writeDemoNbt(tag);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        readDemoNbt(tag);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return buildUpdateTag();
+    }
+    //?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        writeDemoNbt(tag);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        readDemoNbt(tag);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return buildUpdateTag();
+    }
+    *///?}
+
+    //? if <1.21.6 {
+    private void writeDemoNbt(CompoundTag tag) {
         tag.putString("ActiveType", activeType.id);
         tag.putInt("ModeRevision", modeRevision);
         CompoundTag boardsTag = new CompoundTag();
@@ -244,9 +280,7 @@ public class DemoBoardBlockEntity extends BlockEntity {
         tag.put("SavedBoards", boardsTag);
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    private void readDemoNbt(CompoundTag tag) {
         modeRevision = tag.getInt("ModeRevision");
         visibleCarries = tag.getCompound("VisibleCarries");
         if (tag.contains("ActiveType")) {
@@ -264,8 +298,7 @@ public class DemoBoardBlockEntity extends BlockEntity {
     }
     //?}
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    private CompoundTag buildUpdateTag() {
         var tag = new CompoundTag();
         tag.putString("ActiveType", activeType.id);
         tag.putInt("ModeRevision", modeRevision);
@@ -277,6 +310,13 @@ public class DemoBoardBlockEntity extends BlockEntity {
         tag.put("VisibleCarries", carries);
         return tag;
     }
+
+    //? if >=1.21.6 {
+    /*@Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return buildUpdateTag();
+    }
+    *///?}
 
     @Nullable
     @Override

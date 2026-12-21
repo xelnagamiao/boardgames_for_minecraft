@@ -18,7 +18,11 @@ public record DemoBoardTarget(BlockPos pos, double x, double y, double distance)
     public static DemoBoardTarget pick(Player player, Vec3 direction) {
         Level level = player.level();
         Vec3 eye = player.getEyePosition();
+        //? if >=1.20.5 {
         double reach = player.blockInteractionRange();
+        //?} else {
+        /*double reach = player.isCreative() ? 5.0 : 4.5;
+        *///?}
         var wall = level.clip(new ClipContext(eye, eye.add(direction.scale(reach)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
         var furniture = FurnitureLayout.pickOverhang(level, eye, wall.getLocation());

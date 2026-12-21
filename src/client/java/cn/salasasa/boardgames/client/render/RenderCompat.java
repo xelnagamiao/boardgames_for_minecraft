@@ -1,8 +1,11 @@
 package cn.salasasa.boardgames.client.render;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import org.joml.Matrix4f;
 //? if >=1.21.11 {
 /*import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
@@ -147,5 +150,33 @@ public final class RenderCompat {
         *///?} else {
         mc.options.hideGui = hidden;
         //?}
+    }
+
+    public static void v(VertexConsumer vc, Matrix4f mat, float x, float y, float z,
+                         int r, int g, int b, int a, float u, float v, int light, float nx, float ny, float nz) {
+        //? if >=1.21 {
+        vc.addVertex(mat, x, y, z).setColor(r, g, b, a).setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+        //?} else {
+        /*vc.vertex(mat, x, y, z).color(r, g, b, a).uv(u, v)
+                .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(light).normal(nx, ny, nz).endVertex();
+        *///?}
+    }
+
+    public static void v(VertexConsumer vc, Matrix4f mat, float x, float y, float z,
+                         int argb, float u, float v, int light, float nx, float ny, float nz) {
+        int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
+        v(vc, mat, x, y, z, r, g, b, a, u, v, OverlayTexture.NO_OVERLAY, light, nx, ny, nz);
+    }
+
+    public static void v(VertexConsumer vc, Matrix4f mat, float x, float y, float z,
+                         int r, int g, int b, int a, float u, float v, int overlay, int light, float nx, float ny, float nz) {
+        //? if >=1.21 {
+        vc.addVertex(mat, x, y, z).setColor(r, g, b, a).setUv(u, v)
+                .setOverlay(overlay).setLight(light).setNormal(nx, ny, nz);
+        //?} else {
+        /*vc.vertex(mat, x, y, z).color(r, g, b, a).uv(u, v)
+                .overlayCoords(overlay).uv2(light).normal(nx, ny, nz).endVertex();
+        *///?}
     }
 }

@@ -3,7 +3,11 @@ package cn.salasasa.boardgames.block;
 import cn.salasasa.boardgames.blockentity.BoardGameBlockEntity;
 import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
+//? if >=1.20.5 {
 import com.mojang.serialization.MapCodec;
+//?} else {
+/*import net.minecraft.world.InteractionHand;
+*///?}
 import cn.salasasa.boardgames.platform.BoardGamesPlatform;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -106,7 +110,7 @@ public class BoardTableBlock extends BaseEntityBlock {
         return MOUNTED_XIANGQI_TOP_Y;
     }
 
-    //? if <26.3 {
+    //? if >=1.20.5 && <26.3 {
     @Override
     protected MapCodec<? extends BaseEntityBlock> codec() {
         throw new UnsupportedOperationException("Codec not used for direct registration");
@@ -143,8 +147,8 @@ public class BoardTableBlock extends BaseEntityBlock {
     }
     *///?} else {
     @Override
-    protected BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
-                                     BlockPos pos, BlockPos neighborPos) {
+    public BlockState updateShape(BlockState state, Direction side, BlockState neighbor, LevelAccessor level,
+                                  BlockPos pos, BlockPos neighborPos) {
         return side == Direction.DOWN ? fitSupport(state, neighbor) : super.updateShape(state, side, neighbor, level, pos, neighborPos);
     }
     //?}
@@ -170,7 +174,7 @@ public class BoardTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (!level.isClientSide()) {
             BlockState supportedState = fitSupport(state, level.getBlockState(pos.below()));
@@ -200,8 +204,14 @@ public class BoardTableBlock extends BaseEntityBlock {
     private static void clearBoardSpace(Level level, BlockPos pos) {
         if (!level.hasChunkAt(pos) || !level.getWorldBorder().isWithinBounds(pos)) return;
         BlockState cover = level.getBlockState(pos);
-        if (cover.is(Blocks.SNOW) || cover.is(Blocks.SHORT_GRASS) || cover.is(Blocks.TALL_GRASS)
-                || cover.is(Blocks.FERN) || cover.is(Blocks.LARGE_FERN)) {
+        if (cover.is(Blocks.SNOW) || cover.is(Blocks.TALL_GRASS)
+                || cover.is(Blocks.FERN) || cover.is(Blocks.LARGE_FERN)
+                //? if >=1.20.5 {
+                || cover.is(Blocks.SHORT_GRASS)
+                //?} else {
+                /*|| cover.is(Blocks.GRASS)
+                *///?}
+        ) {
             level.removeBlock(pos, false);
         }
     }
@@ -220,7 +230,7 @@ public class BoardTableBlock extends BaseEntityBlock {
     }
     *///?} else {
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && !level.isClientSide()) {
             if (level instanceof net.minecraft.server.level.ServerLevel server && isOnFurnitureTable(level, pos)) {
                 BoardgameFurnitureTableBlock.refreshAround(server, pos.below());
@@ -233,8 +243,19 @@ public class BoardTableBlock extends BaseEntityBlock {
     }
     //?}
 
+    //? if >=1.20.5 {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        return handleUse(state, level, pos, player);
+    }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        return handleUse(state, level, pos, player);
+    }
+    *///?}
+
+    private InteractionResult handleUse(BlockState state, Level level, BlockPos pos, Player player) {
         if (level.isClientSide()) {
             return InteractionResult.SUCCESS;
         }

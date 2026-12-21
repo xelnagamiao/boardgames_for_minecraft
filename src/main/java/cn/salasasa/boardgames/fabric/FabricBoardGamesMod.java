@@ -15,14 +15,20 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 //?}
+//? if >=1.20.5 {
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+//?} else {
+/*import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
+*///?}
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+//? if >=1.20.5 {
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+//?}
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -37,10 +43,24 @@ public final class FabricBoardGamesMod implements ModInitializer {
     @Override
     public void onInitialize() {
         BoardGamesPlatform.init(new BoardGamesPlatform() {
+            //? if >=1.20.5 {
             @Override
             public void sendToPlayer(ServerPlayer player, CustomPacketPayload payload) {
                 ServerPlayNetworking.send(player, payload);
             }
+            //?} else {
+            /*@Override
+            public void sendToPlayer(ServerPlayer player, Object payload) {
+                var buf = PacketByteBufs.create();
+                if (payload instanceof BoardGamePayloads.OpenBoardScreenPayload p) {
+                    p.encode(buf);
+                    ServerPlayNetworking.send(player, BoardGamePayloads.OPEN_BOARD_SCREEN_ID, buf);
+                } else if (payload instanceof BoardGamePayloads.DemoHeldPayload p) {
+                    p.encode(buf);
+                    ServerPlayNetworking.send(player, BoardGamePayloads.DEMO_HELD_ID, buf);
+                }
+            }
+            *///?}
 
             @Override
             public CreativeModeTab.Builder creativeTabBuilder() {
@@ -82,17 +102,29 @@ public final class FabricBoardGamesMod implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(BoardGamePayloads.OpenBoardScreenPayload.TYPE, BoardGamePayloads.OpenBoardScreenPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(BoardGamePayloads.DemoClickPayload.TYPE, BoardGamePayloads.DemoClickPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(BoardGamePayloads.DemoHeldPayload.TYPE, BoardGamePayloads.DemoHeldPayload.CODEC);
-        *///?} else {
-        PayloadTypeRegistry.playC2S().register(BoardGamePayloads.TableActionPayload.TYPE, BoardGamePayloads.TableActionPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(BoardGamePayloads.OpenBoardScreenPayload.TYPE, BoardGamePayloads.OpenBoardScreenPayload.CODEC);
-        PayloadTypeRegistry.playC2S().register(BoardGamePayloads.DemoClickPayload.TYPE, BoardGamePayloads.DemoClickPayload.CODEC);
-        PayloadTypeRegistry.playS2C().register(BoardGamePayloads.DemoHeldPayload.TYPE, BoardGamePayloads.DemoHeldPayload.CODEC);
-        //?}
-
         ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.TableActionPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> BoardGamesMod.handleTableAction(context.player(), payload)));
         ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DemoClickPayload.TYPE, (payload, context) ->
                 context.server().execute(() -> DemoBoardControls.handleClick(context.player(), payload)));
+        *///?} else if >=1.20.5 {
+        PayloadTypeRegistry.playC2S().register(BoardGamePayloads.TableActionPayload.TYPE, BoardGamePayloads.TableActionPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(BoardGamePayloads.OpenBoardScreenPayload.TYPE, BoardGamePayloads.OpenBoardScreenPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(BoardGamePayloads.DemoClickPayload.TYPE, BoardGamePayloads.DemoClickPayload.CODEC);
+        PayloadTypeRegistry.playS2C().register(BoardGamePayloads.DemoHeldPayload.TYPE, BoardGamePayloads.DemoHeldPayload.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.TableActionPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> BoardGamesMod.handleTableAction(context.player(), payload)));
+        ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DemoClickPayload.TYPE, (payload, context) ->
+                context.server().execute(() -> DemoBoardControls.handleClick(context.player(), payload)));
+        //?} else {
+        /*ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.TABLE_ACTION_ID, (server, player, handler, buf, sender) -> {
+            var payload = BoardGamePayloads.TableActionPayload.decode(buf);
+            server.execute(() -> BoardGamesMod.handleTableAction(player, payload));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(BoardGamePayloads.DEMO_CLICK_ID, (server, player, handler, buf, sender) -> {
+            var payload = BoardGamePayloads.DemoClickPayload.decode(buf);
+            server.execute(() -> DemoBoardControls.handleClick(player, payload));
+        });
+        *///?}
 
         BoardGamesMod.logInitialized();
     }

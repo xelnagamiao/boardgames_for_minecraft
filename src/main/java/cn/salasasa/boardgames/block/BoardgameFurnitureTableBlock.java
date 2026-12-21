@@ -3,7 +3,11 @@ package cn.salasasa.boardgames.block;
 import cn.salasasa.boardgames.entity.BoardSeatEntity;
 import cn.salasasa.boardgames.blockentity.BoardGameBlockEntity;
 import cn.salasasa.boardgames.blockentity.FurnitureTableBlockEntity;
+//? if >=1.20.5 {
 import com.mojang.serialization.MapCodec;
+//?} else {
+/*import net.minecraft.world.InteractionHand;
+*///?}
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -42,7 +46,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
         registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.SOUTH));
     }
 
-    //? if <26.3 {
+    //? if >=1.20.5 && <26.3 {
     @Override
     protected MapCodec<BoardgameFurnitureTableBlock> codec() {
         return simpleCodec(BoardgameFurnitureTableBlock::new);
@@ -50,7 +54,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
     //?}
 
     @Override
-    protected RenderShape getRenderShape(BlockState state) {
+    public RenderShape getRenderShape(BlockState state) {
         return RenderShape.INVISIBLE;
     }
 
@@ -76,7 +80,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
+    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         if (level instanceof ServerLevel server && !oldState.is(this)) refreshAround(server, pos);
     }
@@ -90,7 +94,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
     }
     *///?} else {
     @Override
-    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel server) {
             removeChairs(level, pos);
             refreshAround(server, pos);
@@ -100,7 +104,7 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
     //?}
 
     @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         var boardPos = pos.above();
         var boardState = level.getBlockState(boardPos);
         if (boardState.getBlock() instanceof BoardTableBlock) {
@@ -116,11 +120,19 @@ public class BoardgameFurnitureTableBlock extends BaseEntityBlock {
         ensureChairs(level, pos, state);
     }
 
+    //? if >=1.20.5 {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide()) ensureChairs(level, pos, state);
         return InteractionResult.PASS;
     }
+    //?} else {
+    /*@Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!level.isClientSide()) ensureChairs(level, pos, state);
+        return InteractionResult.PASS;
+    }
+    *///?}
 
     public static void refreshAround(ServerLevel level, BlockPos pos) {
         for (BlockPos nearby : BlockPos.betweenClosed(pos.offset(-2, 0, -2), pos.offset(2, 0, 2))) {

@@ -112,8 +112,6 @@ final class GoBowls {
 
     private static void vertex(VertexConsumer vc, Matrix4f mat, Ring ring, int i, float nr, float ny, int light) {
         float x = ring.radius * COS[i], z = ring.radius * SIN[i];
-        vc.addVertex(mat, x, ring.height, z).setColor(ring.tint, ring.tint, ring.tint, 255)
-                .setUv(0.5f + x * 2.9f, 0.36f + z * 1.65f + ring.height * 1.45f)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nr * COS[i], ny, nr * SIN[i]);
+        RenderCompat.v(vc, mat, x, ring.height, z, ring.tint, ring.tint, ring.tint, 255, 0.5f + x * 2.9f, 0.36f + z * 1.65f + ring.height * 1.45f, light, nr * COS[i], ny, nr * SIN[i]);
     }
 }

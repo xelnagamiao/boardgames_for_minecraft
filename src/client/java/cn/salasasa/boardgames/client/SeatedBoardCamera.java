@@ -101,7 +101,7 @@ public final class SeatedBoardCamera {
     }
 
     public static void adjustZoom(double scrollDelta) {
-        double next = Math.clamp(zoom - scrollDelta * 0.08, 0.68, 1.38);
+        double next = Math.max(0.68, Math.min(1.38, zoom - scrollDelta * 0.08));
         if (Math.abs(next - zoom) < 1e-4) return;
         zoom = next;
         if (isActive()) {
@@ -173,7 +173,7 @@ public final class SeatedBoardCamera {
         float goalYaw = (float) Math.toDegrees(Math.atan2(-delta.x, delta.z));
         float goalPitch = (float) Math.toDegrees(-Math.atan2(delta.y, horiz));
 
-        float t = Math.clamp((System.nanoTime() - startedNanos) / (float) transitionNanos, 0f, 1f);
+        float t = Math.max(0f, Math.min(1f, (System.nanoTime() - startedNanos) / (float) transitionNanos));
         float eased = t * t * (3f - 2f * t);
 
         currentEye = fromEye.lerp(goalEye, eased);

@@ -87,7 +87,13 @@ public final class DemoBoardInput {
 
     private static boolean available(Minecraft client) {
         return client.player != null && !client.player.isSpectator() && client.player.mayBuild()
-                && client.getCameraEntity() == client.player && BoardGamesClientPlatform.get().canSendToServer(BoardGamePayloads.DemoClickPayload.TYPE);
+                && client.getCameraEntity() == client.player && BoardGamesClientPlatform.get().canSendToServer(
+                        //? if >=1.20.5 {
+                        BoardGamePayloads.DemoClickPayload.TYPE
+                        //?} else {
+                        /*BoardGamePayloads.DEMO_CLICK_ID
+                        *///?}
+                );
     }
 
     private static boolean aimedAtBoard(Minecraft client) {

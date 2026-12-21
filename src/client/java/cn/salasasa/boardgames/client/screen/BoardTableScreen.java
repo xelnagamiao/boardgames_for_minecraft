@@ -364,7 +364,7 @@ public class BoardTableScreen extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-    *///?} else {
+    *///?} else if >=1.20.5 {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         // Keep the live 3D Minecraft world completely unobstructed
@@ -372,7 +372,15 @@ public class BoardTableScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-    //?}
+    //?} else {
+    /*@Override
+    public void renderBackground(GuiGraphics g) {
+        // Keep the live 3D Minecraft world completely unobstructed
+    }
+
+    @Override
+    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+    *///?}
         BoardGameBlockEntity be = getBe();
         if (be == null) {
             leaveAndClose(false);
@@ -682,7 +690,7 @@ public class BoardTableScreen extends Screen {
         int lineH = 11;
         int contentH = kifu.size() * lineH;
         kifuMaxScroll = Math.max(0, contentH - viewH);
-        kifuScroll = Math.clamp(kifuScroll, 0, kifuMaxScroll);
+        kifuScroll = Math.max(0, Math.min(kifuMaxScroll, kifuScroll));
 
         g.enableScissor(x0 + 2, listTop, x1 - 5, listBot);
         if (kifu.isEmpty()) {
@@ -711,12 +719,23 @@ public class BoardTableScreen extends Screen {
         }
     }
 
+    //? if >=1.20.5 {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        return handleScroll(mouseX, mouseY, scrollY);
+    }
+    //?} else {
+    /*@Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
+        return handleScroll(mouseX, mouseY, scrollY);
+    }
+    *///?}
+
+    private boolean handleScroll(double mouseX, double mouseY, double scrollY) {
         if (confirmResetOpen || promoFromX >= 0) return true;
         if (kifuExpanded && mouseX >= rightX && mouseX <= rightX + rightW && mouseY >= kifuTop && mouseY <= kifuBot) {
             if (kifuMaxScroll > 0) {
-                kifuScroll = Math.clamp(kifuScroll + (int) Math.round(-scrollY * 14.0), 0, kifuMaxScroll);
+                kifuScroll = Math.max(0, Math.min(kifuMaxScroll, kifuScroll + (int) Math.round(-scrollY * 14.0)));
                 return true;
             }
         }

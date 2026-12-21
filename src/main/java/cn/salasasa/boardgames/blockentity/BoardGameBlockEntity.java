@@ -16,7 +16,9 @@ import cn.salasasa.boardgames.entity.BoardSeatEntity;
 import cn.salasasa.boardgames.network.BoardGamePayloads;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+//? if >=1.20.5 {
 import net.minecraft.core.HolderLookup;
+//?}
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
@@ -730,10 +732,44 @@ public class BoardGameBlockEntity extends BlockEntity {
         openingEnd = input.getLongOr("OpeningEnd", 0L);
         boardSnapshot = null;
     }
-    *///?} else {
+    *///?} else if >=1.20.5 {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
+        writeBoardNbt(tag);
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        readBoardNbt(tag);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return buildUpdateTag(saveWithoutMetadata(registries));
+    }
+    //?} else {
+    /*@Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        writeBoardNbt(tag);
+    }
+
+    @Override
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        readBoardNbt(tag);
+    }
+
+    @Override
+    public CompoundTag getUpdateTag() {
+        return buildUpdateTag(saveWithoutMetadata());
+    }
+    *///?}
+
+    //? if <1.21.6 {
+    private void writeBoardNbt(CompoundTag tag) {
         tag.putString("GameType", gameType.id);
         tag.putString("EngineState", engine.serialize());
         if (seat0Uuid != null) tag.putUUID("Seat0Uuid", seat0Uuid);
@@ -747,9 +783,7 @@ public class BoardGameBlockEntity extends BlockEntity {
         tag.putBoolean("OpeningDecided", openingDecided);
     }
 
-    @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    private void readBoardNbt(CompoundTag tag) {
         if (tag.contains("GameType")) {
             BoardGameType loadedType = BoardGameType.byId(tag.getString("GameType"));
             if (loadedType == BoardGameType.GOMOKU && GoGomokuEngine.isLegacyGomokuMatch(tag.getString("EngineState")))
@@ -782,9 +816,7 @@ public class BoardGameBlockEntity extends BlockEntity {
     }
     //?}
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
-        CompoundTag tag = saveWithoutMetadata(registries);
+    private CompoundTag buildUpdateTag(CompoundTag tag) {
         tag.putBoolean("OpeningGuess", guessing);
         tag.putBoolean("ChoosingCount", choosingCount);
         tag.putInt("OpeningFaces", openingFaces);
@@ -793,6 +825,13 @@ public class BoardGameBlockEntity extends BlockEntity {
         tag.putLong("OpeningEnd", openingEnd);
         return tag;
     }
+
+    //? if >=1.21.6 {
+    /*@Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return buildUpdateTag(saveWithoutMetadata(registries));
+    }
+    *///?}
 
     @Nullable
     @Override

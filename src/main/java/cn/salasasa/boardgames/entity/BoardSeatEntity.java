@@ -106,6 +106,7 @@ public class BoardSeatEntity extends Entity {
         return isZabuton() || isChair();
     }
 
+    //? if >=1.20.5 {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_ZABUTON, false);
@@ -113,6 +114,15 @@ public class BoardSeatEntity extends Entity {
         builder.define(DATA_SIDE, 0);
         builder.define(DATA_TABLE_POS, BlockPos.ZERO);
     }
+    //?} else {
+    /*@Override
+    protected void defineSynchedData() {
+        entityData.define(DATA_ZABUTON, false);
+        entityData.define(DATA_CHAIR, false);
+        entityData.define(DATA_SIDE, 0);
+        entityData.define(DATA_TABLE_POS, BlockPos.ZERO);
+    }
+    *///?}
 
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
@@ -356,6 +366,7 @@ public class BoardSeatEntity extends Entity {
         }
     }
 
+    //? if >=1.20.5 {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dimensions, float partialTick) {
         if (isChair()) {
@@ -365,6 +376,13 @@ public class BoardSeatEntity extends Entity {
         double yOffset = isZabuton() ? 0.08 : 0.22;
         return new Vec3(0.0, yOffset, 0.0);
     }
+    //?} else {
+    /*@Override
+    public double getPassengersRidingOffset() {
+        if (isChair()) return FurnitureLayout.CHAIR_SEAT_TOP;
+        return isZabuton() ? 0.08 : 0.22;
+    }
+    *///?}
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {

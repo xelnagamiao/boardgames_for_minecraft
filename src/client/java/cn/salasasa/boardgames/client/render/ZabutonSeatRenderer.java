@@ -151,10 +151,10 @@ public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
         int r = (argb >>> 16) & 0xFF;
         int g = (argb >>> 8) & 0xFF;
         int b = argb & 0xFF;
-        vc.addVertex(mat, x0, y, z1).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x1, y, z1).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x1, y, z0).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x0, y, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+        RenderCompat.v(vc, mat, x0, y, z1, r, g, b, a, 0, 1, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x1, y, z1, r, g, b, a, 1, 1, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x1, y, z0, r, g, b, a, 1, 0, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x0, y, z0, r, g, b, a, 0, 0, light, 0, 1, 0);
     }
 
     private static void drawSide(VertexConsumer vc, Matrix4f mat,
@@ -164,10 +164,10 @@ public class ZabutonSeatRenderer extends EntityRenderer<BoardSeatEntity> {
         int r = (argb >>> 16) & 0xFF;
         int g = (argb >>> 8) & 0xFF;
         int b = argb & 0xFF;
-        vc.addVertex(mat, x0, y0, z0).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-        vc.addVertex(mat, x1, y0, z1).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-        vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-        vc.addVertex(mat, x0, y1, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+        RenderCompat.v(vc, mat, x0, y0, z0, r, g, b, a, 0, 1, light, nx, ny, nz);
+        RenderCompat.v(vc, mat, x1, y0, z1, r, g, b, a, 1, 1, light, nx, ny, nz);
+        RenderCompat.v(vc, mat, x1, y1, z1, r, g, b, a, 1, 0, light, nx, ny, nz);
+        RenderCompat.v(vc, mat, x0, y1, z0, r, g, b, a, 0, 0, light, nx, ny, nz);
     }
 
     //? if <1.21.2 {

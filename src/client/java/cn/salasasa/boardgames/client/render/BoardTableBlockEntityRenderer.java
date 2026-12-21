@@ -817,10 +817,10 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
                                          float cx, float cy, float cz, float cu, float cv,
                                          float dx, float dy, float dz, float du, float dv,
                                          int light) {
-        vc.addVertex(mat, ax, ay, az).setColor(255, 255, 255, 255).setUv(au, av).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, bx, by, bz).setColor(255, 255, 255, 255).setUv(bu, bv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, cx, cy, cz).setColor(255, 255, 255, 255).setUv(cu, cv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, dx, dy, dz).setColor(255, 255, 255, 255).setUv(du, dv).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+        RenderCompat.v(vc, mat, ax, ay, az, 255, 255, 255, 255, au, av, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, bx, by, bz, 255, 255, 255, 255, bu, bv, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, cx, cy, cz, 255, 255, 255, 255, cu, cv, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, dx, dy, dz, 255, 255, 255, 255, du, dv, light, 0, 1, 0);
     }
 
     private static float shogiPieceScale(int piece) {
@@ -926,15 +926,15 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
             float c0 = GO_COS[i], s0 = GO_SIN[i];
             float c1 = GO_COS[i + 1], s1 = GO_SIN[i + 1];
             // Inner disc (center -> rMid)
-            vc.addVertex(mat, sx, y, sz).setColor(0, 0, 0, aCenter).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, sx, y, sz).setColor(0, 0, 0, aCenter).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, sx + c1 * rMid, y, sz + s1 * rMid).setColor(0, 0, 0, aMid).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, sx + c0 * rMid, y, sz + s0 * rMid).setColor(0, 0, 0, aMid).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+            RenderCompat.v(vc, mat, sx, y, sz, 0, 0, 0, aCenter, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, sx, y, sz, 0, 0, 0, aCenter, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, sx + c1 * rMid, y, sz + s1 * rMid, 0, 0, 0, aMid, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, sx + c0 * rMid, y, sz + s0 * rMid, 0, 0, 0, aMid, 0.5f, 0.5f, light, 0, 1, 0);
             // Soft penumbra ring (rMid -> rOut, fading to 0 alpha)
-            vc.addVertex(mat, sx + c0 * rMid, y, sz + s0 * rMid).setColor(0, 0, 0, aMid).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, sx + c1 * rMid, y, sz + s1 * rMid).setColor(0, 0, 0, aMid).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, sx + c1 * rOut, y, sz + s1 * rOut).setColor(0, 0, 0, 0).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, sx + c0 * rOut, y, sz + s0 * rOut).setColor(0, 0, 0, 0).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+            RenderCompat.v(vc, mat, sx + c0 * rMid, y, sz + s0 * rMid, 0, 0, 0, aMid, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, sx + c1 * rMid, y, sz + s1 * rMid, 0, 0, 0, aMid, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, sx + c1 * rOut, y, sz + s1 * rOut, 0, 0, 0, 0, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, sx + c0 * rOut, y, sz + s0 * rOut, 0, 0, 0, 0, 0.5f, 0.5f, light, 0, 1, 0);
         }
     }
 
@@ -979,7 +979,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         }
         int count = type == BoardGameType.SHOGI ? 5 : 1;
         for (int i = 0; i < count; i++) {
-            float t = Math.clamp((age - i * 1.4f) / 26f, 0f, 1f);
+            float t = Math.max(0f, Math.min(1f, (age - i * 1.4f) / 26f));
             float x = count == 1 ? 0.5f : 0.5f + (i % 4 - (Math.min(count, 4) - 1) * 0.5f) * 0.14f;
             float z = count <= 4 ? 0.5f : 0.43f + i / 4 * 0.14f;
             poses.pushPose();
@@ -1102,12 +1102,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
             cg = Math.min(255, Math.max(0, (int) gf));
             cb = Math.min(255, Math.max(0, (int) bf));
         }
-        vc.addVertex(mat, px, py, pz)
-                .setColor(cr, cg, cb, alpha)
-                .setUv(0.5f, 0.5f)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(light)
-                .setNormal(nx, ny, nz);
+        RenderCompat.v(vc, mat, px, py, pz, cr, cg, cb, alpha, 0.5f, 0.5f, light, nx, ny, nz);
     }
 
     /** Crisp 24-segment circular ring marker on top of a Go stone (last-move or dead-stone indicator). */
@@ -1120,10 +1115,10 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         for (int i = 0; i < GO_RADIAL_SEGS; i++) {
             float c0 = GO_COS[i], s0 = GO_SIN[i];
             float c1 = GO_COS[i + 1], s1 = GO_SIN[i + 1];
-            vc.addVertex(mat, cx + c0 * rIn, y, cz + s0 * rIn).setColor(cr, cg, cb, a).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, cx + c1 * rIn, y, cz + s1 * rIn).setColor(cr, cg, cb, a).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, cx + c1 * rOut, y, cz + s1 * rOut).setColor(cr, cg, cb, a).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-            vc.addVertex(mat, cx + c0 * rOut, y, cz + s0 * rOut).setColor(cr, cg, cb, a).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+            RenderCompat.v(vc, mat, cx + c0 * rIn, y, cz + s0 * rIn, cr, cg, cb, a, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, cx + c1 * rIn, y, cz + s1 * rIn, cr, cg, cb, a, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, cx + c1 * rOut, y, cz + s1 * rOut, cr, cg, cb, a, 0.5f, 0.5f, light, 0, 1, 0);
+            RenderCompat.v(vc, mat, cx + c0 * rOut, y, cz + s0 * rOut, cr, cg, cb, a, 0.5f, 0.5f, light, 0, 1, 0);
         }
     }
 
@@ -1167,8 +1162,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         int cr = Math.min(255, Math.max(0, (int) (baseR * shade)));
         int cg = Math.min(255, Math.max(0, (int) (baseG * shade)));
         int cb = Math.min(255, Math.max(0, (int) (baseB * shade)));
-        vc.addVertex(mat, px, py, pz).setColor(cr, cg, cb, 255).setUv(0.5f, 0.5f)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+        RenderCompat.v(vc, mat, px, py, pz, cr, cg, cb, 255, 0.5f, 0.5f, light, nx, ny, nz);
     }
 
     /** Fit the carved glyph and its single inner engraving to the circular wooden cap. */
@@ -1252,15 +1246,15 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         float crossZ = ux * vy - uy * vx;
         float dot = crossX * nx + crossY * ny + crossZ * nz;
         if (dot >= 0f) {
-            vc.addVertex(mat, ax, ay, az).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-            vc.addVertex(mat, bx, by, bz).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-            vc.addVertex(mat, cx, cy, cz).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-            vc.addVertex(mat, dx, dy, dz).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+            RenderCompat.v(vc, mat, ax, ay, az, r, g, b, a, 0, 1, light, nx, ny, nz);
+            RenderCompat.v(vc, mat, bx, by, bz, r, g, b, a, 1, 1, light, nx, ny, nz);
+            RenderCompat.v(vc, mat, cx, cy, cz, r, g, b, a, 1, 0, light, nx, ny, nz);
+            RenderCompat.v(vc, mat, dx, dy, dz, r, g, b, a, 0, 0, light, nx, ny, nz);
         } else {
-            vc.addVertex(mat, ax, ay, az).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-            vc.addVertex(mat, dx, dy, dz).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-            vc.addVertex(mat, cx, cy, cz).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-            vc.addVertex(mat, bx, by, bz).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+            RenderCompat.v(vc, mat, ax, ay, az, r, g, b, a, 0, 1, light, nx, ny, nz);
+            RenderCompat.v(vc, mat, dx, dy, dz, r, g, b, a, 0, 0, light, nx, ny, nz);
+            RenderCompat.v(vc, mat, cx, cy, cz, r, g, b, a, 1, 0, light, nx, ny, nz);
+            RenderCompat.v(vc, mat, bx, by, bz, r, g, b, a, 1, 1, light, nx, ny, nz);
         }
     }
 
@@ -1280,10 +1274,10 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         int r = (argb >>> 16) & 0xFF;
         int g = (argb >>> 8) & 0xFF;
         int b = argb & 0xFF;
-        vc.addVertex(mat, x0, y, z1).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x1, y, z1).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x1, y, z0).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x0, y, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+        RenderCompat.v(vc, mat, x0, y, z1, r, g, b, a, 0, 1, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x1, y, z1, r, g, b, a, 1, 1, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x1, y, z0, r, g, b, a, 1, 0, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x0, y, z0, r, g, b, a, 0, 0, light, 0, 1, 0);
     }
 
     private static void drawSide(VertexConsumer vc, Matrix4f mat,
@@ -1293,10 +1287,10 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         int r = (argb >>> 16) & 0xFF;
         int g = (argb >>> 8) & 0xFF;
         int b = argb & 0xFF;
-        vc.addVertex(mat, x0, y0, z0).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-        vc.addVertex(mat, x1, y0, z1).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-        vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
-        vc.addVertex(mat, x0, y1, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(nx, ny, nz);
+        RenderCompat.v(vc, mat, x0, y0, z0, r, g, b, a, 0, 1, light, nx, ny, nz);
+        RenderCompat.v(vc, mat, x1, y0, z1, r, g, b, a, 1, 1, light, nx, ny, nz);
+        RenderCompat.v(vc, mat, x1, y1, z1, r, g, b, a, 1, 0, light, nx, ny, nz);
+        RenderCompat.v(vc, mat, x0, y1, z0, r, g, b, a, 0, 0, light, nx, ny, nz);
     }
 
     @Override

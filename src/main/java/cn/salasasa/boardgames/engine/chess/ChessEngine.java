@@ -313,9 +313,9 @@ public final class ChessEngine implements BoardGameEngine {
         State previous = history.pop();
         if (previous.position != state.position) {
             repetitions.computeIfPresent(positionKey(state.position), (key, count) -> count == 1 ? null : count - 1);
-            notation.removeLast();
+            notation.remove(notation.size() - 1);
         }
-        journal.removeLast();
+        journal.remove(journal.size() - 1);
         state = previous;
         return true;
     }

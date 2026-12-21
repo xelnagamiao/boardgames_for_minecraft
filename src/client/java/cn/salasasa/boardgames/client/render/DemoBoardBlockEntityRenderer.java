@@ -188,7 +188,12 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
         }
         if (held != 0 && RenderCompat.getScreen(client) == null && client.getCameraEntity() == player) {
             var aim = DemoBoardTarget.intersect(be, player.getEyePosition(partialTick), player.getViewVector(partialTick));
-            if (aim != null && aim.distance() <= player.blockInteractionRange()) {
+            //? if >=1.20.5 {
+            double reach = player.blockInteractionRange();
+            //?} else {
+            /*double reach = player.isCreative() ? 5.0 : 4.5;
+            *///?}
+            if (aim != null && aim.distance() <= reach) {
                 var cell = DemoBoardLayout.cellAt(type, aim.x(), aim.y());
                 if (cell != null && be.pieceAt(cell.column(), cell.row()) == 0) {
                     float x = DemoBoardLayout.x(type, cell.column()), y = DemoBoardLayout.y(type, cell.row());
@@ -246,10 +251,10 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
                                       float x0, float y0, float x1, float y1, float z,
                                       float u0, float v0, float u1, float v1, int argb, int light) {
         int a = (argb >>> 24) & 0xFF, r = (argb >>> 16) & 0xFF, g = (argb >>> 8) & 0xFF, b = argb & 0xFF;
-        vc.addVertex(mat, x0, y0, z).setColor(r, g, b, a).setUv(u0, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, 1);
-        vc.addVertex(mat, x1, y0, z).setColor(r, g, b, a).setUv(u1, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, 1);
-        vc.addVertex(mat, x1, y1, z).setColor(r, g, b, a).setUv(u1, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, 1);
-        vc.addVertex(mat, x0, y1, z).setColor(r, g, b, a).setUv(u0, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, 1);
+        RenderCompat.v(vc, mat, x0, y0, z, r, g, b, a, u0, v1, light, 0, 0, 1);
+        RenderCompat.v(vc, mat, x1, y0, z, r, g, b, a, u1, v1, light, 0, 0, 1);
+        RenderCompat.v(vc, mat, x1, y1, z, r, g, b, a, u1, v0, light, 0, 0, 1);
+        RenderCompat.v(vc, mat, x0, y1, z, r, g, b, a, u0, v0, light, 0, 0, 1);
     }
 
     private static void drawBox(VertexConsumer vc, Matrix4f mat,
@@ -257,33 +262,33 @@ public class DemoBoardBlockEntityRenderer implements BlockEntityRenderer<DemoBoa
                                 int topArgb, int sideArgb, int light) {
         int a = (topArgb >>> 24) & 0xFF, r = (topArgb >>> 16) & 0xFF, g = (topArgb >>> 8) & 0xFF, b = topArgb & 0xFF;
         // Top
-        vc.addVertex(mat, x0, y1, z1).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x1, y1, z1).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x1, y1, z0).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
-        vc.addVertex(mat, x0, y1, z0).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 1, 0);
+        RenderCompat.v(vc, mat, x0, y1, z1, r, g, b, a, 0, 1, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x1, y1, z1, r, g, b, a, 1, 1, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x1, y1, z0, r, g, b, a, 1, 0, light, 0, 1, 0);
+        RenderCompat.v(vc, mat, x0, y1, z0, r, g, b, a, 0, 0, light, 0, 1, 0);
         // Bottom
-        vc.addVertex(mat, x0, y0, z0).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, -1, 0);
-        vc.addVertex(mat, x1, y0, z0).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, -1, 0);
-        vc.addVertex(mat, x1, y0, z1).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, -1, 0);
-        vc.addVertex(mat, x0, y0, z1).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, -1, 0);
+        RenderCompat.v(vc, mat, x0, y0, z0, r, g, b, a, 0, 1, light, 0, -1, 0);
+        RenderCompat.v(vc, mat, x1, y0, z0, r, g, b, a, 1, 1, light, 0, -1, 0);
+        RenderCompat.v(vc, mat, x1, y0, z1, r, g, b, a, 1, 0, light, 0, -1, 0);
+        RenderCompat.v(vc, mat, x0, y0, z1, r, g, b, a, 0, 0, light, 0, -1, 0);
         // Sides
         drawFrontQuad(vc, mat, x0, y0, x1, y1, z1, 0, 0, 1, 1, sideArgb, light);
         int sa = (sideArgb >>> 24) & 0xFF, sr = (sideArgb >>> 16) & 0xFF, sg = (sideArgb >>> 8) & 0xFF, sb = sideArgb & 0xFF;
         // Back (-Z)
-        vc.addVertex(mat, x1, y0, z0).setColor(sr, sg, sb, sa).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);
-        vc.addVertex(mat, x0, y0, z0).setColor(sr, sg, sb, sa).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);
-        vc.addVertex(mat, x0, y1, z0).setColor(sr, sg, sb, sa).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);
-        vc.addVertex(mat, x1, y1, z0).setColor(sr, sg, sb, sa).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(0, 0, -1);
+        RenderCompat.v(vc, mat, x1, y0, z0, sr, sg, sb, sa, 0, 1, light, 0, 0, -1);
+        RenderCompat.v(vc, mat, x0, y0, z0, sr, sg, sb, sa, 1, 1, light, 0, 0, -1);
+        RenderCompat.v(vc, mat, x0, y1, z0, sr, sg, sb, sa, 1, 0, light, 0, 0, -1);
+        RenderCompat.v(vc, mat, x1, y1, z0, sr, sg, sb, sa, 0, 0, light, 0, 0, -1);
         // Right (+X)
-        vc.addVertex(mat, x1, y0, z1).setColor(sr, sg, sb, sa).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(1, 0, 0);
-        vc.addVertex(mat, x1, y0, z0).setColor(sr, sg, sb, sa).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(1, 0, 0);
-        vc.addVertex(mat, x1, y1, z0).setColor(sr, sg, sb, sa).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(1, 0, 0);
-        vc.addVertex(mat, x1, y1, z1).setColor(sr, sg, sb, sa).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(1, 0, 0);
+        RenderCompat.v(vc, mat, x1, y0, z1, sr, sg, sb, sa, 0, 1, light, 1, 0, 0);
+        RenderCompat.v(vc, mat, x1, y0, z0, sr, sg, sb, sa, 1, 1, light, 1, 0, 0);
+        RenderCompat.v(vc, mat, x1, y1, z0, sr, sg, sb, sa, 1, 0, light, 1, 0, 0);
+        RenderCompat.v(vc, mat, x1, y1, z1, sr, sg, sb, sa, 0, 0, light, 1, 0, 0);
         // Left (-X)
-        vc.addVertex(mat, x0, y0, z0).setColor(sr, sg, sb, sa).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
-        vc.addVertex(mat, x0, y0, z1).setColor(sr, sg, sb, sa).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
-        vc.addVertex(mat, x0, y1, z1).setColor(sr, sg, sb, sa).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
-        vc.addVertex(mat, x0, y1, z0).setColor(sr, sg, sb, sa).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(-1, 0, 0);
+        RenderCompat.v(vc, mat, x0, y0, z0, sr, sg, sb, sa, 0, 1, light, -1, 0, 0);
+        RenderCompat.v(vc, mat, x0, y0, z1, sr, sg, sb, sa, 1, 1, light, -1, 0, 0);
+        RenderCompat.v(vc, mat, x0, y1, z1, sr, sg, sb, sa, 1, 0, light, -1, 0, 0);
+        RenderCompat.v(vc, mat, x0, y1, z0, sr, sg, sb, sa, 0, 0, light, -1, 0, 0);
     }
 
     @Override
