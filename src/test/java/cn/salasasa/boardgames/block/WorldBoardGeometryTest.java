@@ -4,6 +4,8 @@ import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -72,5 +74,41 @@ class WorldBoardGeometryTest {
         assertEquals(16, Integer.bitCount(distantJoin.cells()));
         assertFalse(distantJoin.hasLeg(1, 0));
         assertFalse(distantJoin.hasLeg(1, 1));
+    }
+
+    @Test
+    void subLevelAndShipyardHitCoordinatesStayBoundedWithinPlayerReach() {
+        Vec3 eye = new Vec3(0.5, -53.38, -1.5);
+        Vec3 sablePlotHit = new Vec3(20_480_000.5, -55.0, 20_480_002.5);
+        Vec3 vsShipyardHit = new Vec3(29_000_000.0, 64.0, -29_000_000.0);
+
+        double visibleSable = WorldSpaceRay.clampedHitDistance(null, eye, sablePlotHit, 4.5);
+        double visibleVs = WorldSpaceRay.clampedHitDistance(null, eye, vsShipyardHit, 5.0);
+        assertEquals(4.5, visibleSable, 1.0e-9);
+        assertEquals(5.0, visibleVs, 1.0e-9);
+
+        Vec3 clampedEnd = WorldSpaceRay.clampRayEnd(eye, sablePlotHit, FurnitureLayout.MAX_OVERHANG_PICK_DISTANCE);
+        assertEquals(FurnitureLayout.MAX_OVERHANG_PICK_DISTANCE, eye.distanceTo(clampedEnd), 1.0e-6);
+        Vec3 expectedDir = sablePlotHit.subtract(eye).normalize();
+        Vec3 actualDir = clampedEnd.subtract(eye).normalize();
+        assertEquals(expectedDir.x, actualDir.x, 1.0e-9);
+        assertEquals(expectedDir.y, actualDir.y, 1.0e-9);
+        assertEquals(expectedDir.z, actualDir.z, 1.0e-9);
+
+        var plotBlockHit = new BlockHitResult(sablePlotHit, Direction.NORTH, new BlockPos(20_480_000, -55, 20_480_002), false);
+        assertEquals(4.5, WorldSpaceRay.occlusionLimit(null, eye, plotBlockHit, 4.5), 1.0e-9);
+        var closeHit = new BlockHitResult(new Vec3(0.5, -53.38, 0.3), Direction.NORTH, new BlockPos(0, -54, 1), false);
+        assertEquals(1.8 - 0.0001, WorldSpaceRay.occlusionLimit(null, eye, closeHit, 4.5), 1.0e-6);
+    }
+
+    @Test
+    void nonFiniteOrHugeReachInputsNeverEscapePickBounds() {
+        Vec3 eye = new Vec3(10.0, 64.0, 10.0);
+        assertEquals(0.0, WorldSpaceRay.sanitizeReach(Double.NaN));
+        assertEquals(0.0, WorldSpaceRay.sanitizeReach(Double.POSITIVE_INFINITY));
+        assertEquals(0.0, WorldSpaceRay.sanitizeReach(-3.0));
+        assertEquals(WorldSpaceRay.MAX_PICK_REACH, WorldSpaceRay.sanitizeReach(1_000_000.0));
+        assertEquals(eye, WorldSpaceRay.clampRayEnd(eye, new Vec3(Double.NaN, 0.0, 0.0), 16.0));
+        assertEquals(eye, WorldSpaceRay.clampRayEnd(eye, new Vec3(20.0, 64.0, 20.0), -1.0));
     }
 }

@@ -1081,7 +1081,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         int cr, cg, cb;
         if (isBlack) {
             // Nachiguro slate: deep matte-satin obsidian with soft cool specular crown & rim definition
-            float spec = (float) Math.pow(ndoth, 24.0) * 0.44f;
+            float spec = pow24(ndoth) * 0.44f;
             float diff = 0.46f + 0.54f * wrap;
             float rf = 24f * diff + 115f * spec + 44f * fresnel * 0.35f + 22f * bounce;
             float gf = 27f * diff + 122f * spec + 50f * fresnel * 0.35f + 16f * bounce;
@@ -1092,7 +1092,7 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
         } else {
             // Hamaguri clamshell: warm ivory pearl with delicate Shimame grain, porcelain gloss, and warm underside
             float grain = (float) Math.sin(grainPhase + (ux * 0.82f + uz * 0.57f) * 9.5f) * 0.016f;
-            float spec = (float) Math.pow(ndoth, 34.0) * 0.22f;
+            float spec = pow34(ndoth) * 0.22f;
             float diff = 0.68f + 0.32f * wrap + grain;
             float under = bounce * 0.16f;
             float rf = (246f * diff) * (1f - under) + 196f * under + 255f * spec;
@@ -1103,6 +1103,21 @@ public class BoardTableBlockEntityRenderer implements BlockEntityRenderer<BoardG
             cb = Math.min(255, Math.max(0, (int) bf));
         }
         RenderCompat.v(vc, mat, px, py, pz, cr, cg, cb, alpha, 0.5f, 0.5f, light, nx, ny, nz);
+    }
+
+    private static float pow24(float x) {
+        float x2 = x * x;
+        float x4 = x2 * x2;
+        float x8 = x4 * x4;
+        return x8 * x8 * x8;
+    }
+
+    private static float pow34(float x) {
+        float x2 = x * x;
+        float x4 = x2 * x2;
+        float x8 = x4 * x4;
+        float x16 = x8 * x8;
+        return x16 * x16 * x2;
     }
 
     /** Crisp 24-segment circular ring marker on top of a Go stone (last-move or dead-stone indicator). */

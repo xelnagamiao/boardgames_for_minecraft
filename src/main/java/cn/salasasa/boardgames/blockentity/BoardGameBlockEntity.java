@@ -4,6 +4,7 @@ import cn.salasasa.boardgames.BoardGamesMod;
 import cn.salasasa.boardgames.api.BoardGameEvents;
 import cn.salasasa.boardgames.block.BoardTableBlock;
 import cn.salasasa.boardgames.block.BoardgameFurnitureTableBlock;
+import cn.salasasa.boardgames.block.WorldSpaceRay;
 import cn.salasasa.boardgames.engine.BoardGameEngine;
 import cn.salasasa.boardgames.engine.BoardGameType;
 import cn.salasasa.boardgames.engine.BoardMove;
@@ -29,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -75,6 +77,38 @@ public class BoardGameBlockEntity extends BlockEntity {
             this.gameType = BoardGameType.GO_19;
         }
         this.engine = BoardGameEngine.create(this.gameType);
+    }
+
+    private boolean tracksOverhang() {
+        return getBlockState().getBlock() instanceof BoardTableBlock tableBlock && tableBlock.hasChessOverhang();
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        Level previous = this.level;
+        if (previous != null && previous != level) {
+            LevelBoardIndex.removeOverhangTarget(previous, this);
+        }
+        super.setLevel(level);
+        if (level != null && !isRemoved() && tracksOverhang()) {
+            LevelBoardIndex.addOverhangTarget(level, this);
+        }
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (this.level != null && tracksOverhang()) {
+            LevelBoardIndex.addOverhangTarget(this.level, this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (this.level != null) {
+            LevelBoardIndex.removeOverhangTarget(this.level, this);
+        }
     }
 
     public BoardGameType getGameType() {
@@ -381,7 +415,7 @@ public class BoardGameBlockEntity extends BlockEntity {
 
     public void handleAction(ServerPlayer player, String action, String arg) {
         if (level == null || level.isClientSide()) return;
-        if (player.distanceToSqr(Vec3.atCenterOf(worldPosition)) > 64.0) return;
+        if (WorldSpaceRay.distanceSqrInWorld(level, player.position(), Vec3.atCenterOf(worldPosition)) > 64.0) return;
 
         if (isDecidingFirst() && !action.equals("STAND") && !action.equals("SIT")
                 && !action.equals("OPENING_GUESS") && !action.equals("OPENING_COUNT"))

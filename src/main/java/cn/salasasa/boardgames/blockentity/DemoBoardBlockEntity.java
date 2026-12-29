@@ -16,6 +16,7 @@ import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
@@ -55,6 +56,34 @@ public class DemoBoardBlockEntity extends BlockEntity {
         super(BoardGamesMod.DEMO_BOARD_BE, pos, state);
         for (BoardGameType t : DEMO_MODES) {
             savedBoards.put(t, createInitialBoard(t));
+        }
+    }
+
+    @Override
+    public void setLevel(Level level) {
+        Level previous = this.level;
+        if (previous != null && previous != level) {
+            LevelBoardIndex.removeDemoBoard(previous, this);
+        }
+        super.setLevel(level);
+        if (level != null && !isRemoved()) {
+            LevelBoardIndex.addDemoBoard(level, this);
+        }
+    }
+
+    @Override
+    public void clearRemoved() {
+        super.clearRemoved();
+        if (this.level != null) {
+            LevelBoardIndex.addDemoBoard(this.level, this);
+        }
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (this.level != null) {
+            LevelBoardIndex.removeDemoBoard(this.level, this);
         }
     }
 

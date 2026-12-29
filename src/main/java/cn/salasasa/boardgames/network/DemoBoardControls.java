@@ -1,6 +1,7 @@
 package cn.salasasa.boardgames.network;
 
 import cn.salasasa.boardgames.block.DemoBoardTarget;
+import cn.salasasa.boardgames.block.WorldSpaceRay;
 import cn.salasasa.boardgames.blockentity.DemoBoardBlockEntity;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import cn.salasasa.boardgames.engine.DemoBoardLayout.Cell;
@@ -76,7 +77,8 @@ public final class DemoBoardControls {
         var pos = board.getBlockPos();
         return player.isAlive() && player.mayBuild() && !player.isSpectator()
                 && board.getLevel() == player.level() && !board.isRemoved() && player.level().isLoaded(pos)
-                && board.modeRevision() == held.revision() && player.position().closerThan(Vec3.atCenterOf(pos), 8);
+                && board.modeRevision() == held.revision()
+                && WorldSpaceRay.distanceSqrInWorld(player.level(), player.position(), Vec3.atCenterOf(pos)) < 64.0;
     }
 
     private static void update(ServerPlayer player, Held held) {

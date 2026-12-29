@@ -69,7 +69,7 @@ public final class FurnitureTableRenderer implements BlockEntityRenderer<Furnitu
     private void renderTable(FurnitureTableBlockEntity table, PoseStack pose, RenderBuffers buffers, int light) {
         var level = table.getLevel();
         if (level == null) return;
-        var footprint = FurnitureLayout.around(level, table.getBlockPos());
+        var footprint = table.cachedFootprint(level);
         var wood = buffers.getBuffer(RenderCompat.entitySolid(OAK));
         var mat = pose.last().pose();
         for (int z = 0; z < 4; z++) {

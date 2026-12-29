@@ -1,9 +1,11 @@
 package cn.salasasa.boardgames.block;
 
+import cn.salasasa.boardgames.blockentity.LevelBoardIndex;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -15,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /** A two-block tabletop divided at the midpoint wherever adjacent tables overlap. */
 public final class FurnitureLayout {
     public static final double SURFACE_BASE = 13.5 / 16;
+    public static final double MAX_OVERHANG_PICK_DISTANCE = 16.0;
     public static final double CHAIR_WIDTH = 0.92, CHAIR_HEIGHT = 1.30, CHAIR_SEAT_TOP = 0.58;
     private static final double TABLE_HALF_WIDTH = 1.0;
     private static final double CHAIR_CLEARANCE = 0.10;
@@ -30,14 +33,19 @@ public final class FurnitureLayout {
     }
 
     public static Footprint around(BlockGetter level, BlockPos pos) {
+        var cursor = new BlockPos.MutableBlockPos();
+        int px = pos.getX(), py = pos.getY(), pz = pos.getZ();
         int nearby = 0;
         for (int z = -1; z <= 1; z++) {
             for (int x = -1; x <= 1; x++) {
-                if (isTable(level, pos.offset(x, 0, z))) nearby |= 1 << ((z + 1) * 3 + x + 1);
+                if (isTable(level, cursor.set(px + x, py, pz + z))) nearby |= 1 << ((z + 1) * 3 + x + 1);
             }
         }
-        return footprint(nearby, connected(level, pos, Direction.NORTH), connected(level, pos, Direction.EAST),
-                connected(level, pos, Direction.SOUTH), connected(level, pos, Direction.WEST));
+        return footprint(nearby,
+                connected(level, pos, Direction.NORTH, cursor),
+                connected(level, pos, Direction.EAST, cursor),
+                connected(level, pos, Direction.SOUTH, cursor),
+                connected(level, pos, Direction.WEST, cursor));
     }
 
     static Footprint footprint(int nearby, boolean north, boolean east, boolean south, boolean west) {
@@ -97,13 +105,17 @@ public final class FurnitureLayout {
 
     /** Vanilla ray traversal may visit the overhang's empty cell without checking its anchor. */
     public static BlockHitResult pickOverhang(Level level, Vec3 start, Vec3 end) {
+        if (level == null || !WorldSpaceRay.isFinite(start) || !WorldSpaceRay.isFinite(end)
+                || !LevelBoardIndex.hasOverhangTargets(level)) return null;
+        Vec3 clampedEnd = WorldSpaceRay.clampRayEnd(start, end, MAX_OVERHANG_PICK_DISTANCE);
+        if (start.distanceToSqr(clampedEnd) <= 1.0e-12) return null;
         var checked = new HashSet<BlockPos>();
         BlockHitResult[] nearest = {null};
-        BlockGetter.traverseBlocks(start, end, level, (world, cell) -> {
+        BlockGetter.traverseBlocks(start, clampedEnd, level, (world, cell) -> {
             for (BlockPos candidate : BlockPos.betweenClosed(cell.offset(-1, 0, -1), cell.offset(1, 0, 1))) {
-                if (!world.isLoaded(candidate)) continue;
+                if (!world.isLoaded(candidate) || checked.contains(candidate)) continue;
                 BlockPos anchor = candidate.immutable();
-                if (!checked.add(anchor)) continue;
+                checked.add(anchor);
                 var state = world.getBlockState(anchor);
                 VoxelShape outline;
                 if (state.getBlock() instanceof BoardgameFurnitureTableBlock) {
@@ -111,7 +123,7 @@ public final class FurnitureLayout {
                 } else if (state.getBlock() instanceof BoardTableBlock board && board.hasChessOverhang()) {
                     outline = state.getShape(world, anchor);
                 } else continue;
-                var hit = outline.clip(start, end, anchor);
+                var hit = outline.clip(start, clampedEnd, anchor);
                 if (hit != null && (nearest[0] == null || start.distanceToSqr(hit.getLocation())
                         < start.distanceToSqr(nearest[0].getLocation()))) nearest[0] = hit;
             }
@@ -121,10 +133,18 @@ public final class FurnitureLayout {
     }
 
     public static boolean connected(BlockGetter level, BlockPos pos, Direction side) {
-        return isTable(level, pos.relative(side)) || isTable(level, pos.relative(side, 2));
+        return connected(level, pos, side, new BlockPos.MutableBlockPos());
+    }
+
+    private static boolean connected(BlockGetter level, BlockPos pos, Direction side, BlockPos.MutableBlockPos cursor) {
+        int px = pos.getX(), py = pos.getY(), pz = pos.getZ();
+        int sx = side.getStepX(), sz = side.getStepZ();
+        return isTable(level, cursor.set(px + sx, py, pz + sz))
+                || isTable(level, cursor.set(px + sx * 2, py, pz + sz * 2));
     }
 
     public static boolean isTable(BlockGetter level, BlockPos pos) {
+        if (level instanceof LevelReader reader && !reader.hasChunkAt(pos)) return false;
         return level.getBlockState(pos).getBlock() instanceof BoardgameFurnitureTableBlock;
     }
 
@@ -133,11 +153,19 @@ public final class FurnitureLayout {
     }
 
     public static boolean chairBlocked(BlockGetter level, BlockPos pos, Direction side) {
-        if (connected(level, pos, side)) return true;
+        var cursor = new BlockPos.MutableBlockPos();
+        if (connected(level, pos, side, cursor)) return true;
+        int px = pos.getX(), py = pos.getY(), pz = pos.getZ();
+        int sx = side.getStepX(), sz = side.getStepZ();
+        var cw = side.getClockWise();
+        var ccw = side.getCounterClockWise();
+        int cwx = cw.getStepX(), cwz = cw.getStepZ();
+        int ccwx = ccw.getStepX(), ccwz = ccw.getStepZ();
         for (int distance = 1; distance <= 2; distance++) {
-            var next = pos.relative(side, distance);
-            if (isTable(level, next.relative(side.getClockWise()))
-                    || isTable(level, next.relative(side.getCounterClockWise()))) return true;
+            int nx = px + sx * distance;
+            int nz = pz + sz * distance;
+            if (isTable(level, cursor.set(nx + cwx, py, nz + cwz))
+                    || isTable(level, cursor.set(nx + ccwx, py, nz + ccwz))) return true;
         }
         return false;
     }

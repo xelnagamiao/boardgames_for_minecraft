@@ -39,6 +39,7 @@ import org.slf4j.LoggerFactory;
 
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 public final class BoardGamesMod {
     public static final String MOD_ID = "boardgames_for_minecraft";
@@ -50,6 +51,8 @@ public final class BoardGamesMod {
     public static BoardTableBlock GO_TABLE_BLOCK;
     public static BoardgameFurnitureTableBlock BOARDGAME_TABLE_BLOCK;
     public static DemoBoardBlock DEMO_BOARD_BLOCK;
+    private static final Predicate<net.minecraft.world.level.block.state.BlockState> BOARDGAME_TABLE_PREDICATE =
+            state -> state.is(BOARDGAME_TABLE_BLOCK);
 
     public static BlockEntityType<BoardGameBlockEntity> BOARD_TABLE_BE;
     public static BlockEntityType<DemoBoardBlockEntity> DEMO_BOARD_BE;
@@ -143,7 +146,7 @@ public final class BoardGamesMod {
         var pos = new BlockPos.MutableBlockPos();
         for (int i = 0; i < sections.length; i++) {
             var section = sections[i];
-            if (!section.maybeHas(state -> state.is(BOARDGAME_TABLE_BLOCK))) continue;
+            if (section == null || section.hasOnlyAir() || !section.maybeHas(BOARDGAME_TABLE_PREDICATE)) continue;
             int sectionY = level.getSectionYFromSectionIndex(i) * 16;
             for (int y = 0; y < 16; y++) {
                 for (int z = 0; z < 16; z++) {
@@ -151,8 +154,9 @@ public final class BoardGamesMod {
                         if (!section.getBlockState(x, y, z).is(BOARDGAME_TABLE_BLOCK)) continue;
                         pos.set(origin.getMinBlockX() + x, sectionY + y, origin.getMinBlockZ() + z);
                         // Old saves have the table block but no renderer block entity yet.
-                        chunk.getBlockEntity(pos.immutable(), LevelChunk.EntityCreationType.IMMEDIATE);
-                        level.scheduleTick(pos.immutable(), BOARDGAME_TABLE_BLOCK, 1);
+                        BlockPos found = pos.immutable();
+                        chunk.getBlockEntity(found, LevelChunk.EntityCreationType.IMMEDIATE);
+                        level.scheduleTick(found, BOARDGAME_TABLE_BLOCK, 1);
                     }
                 }
             }

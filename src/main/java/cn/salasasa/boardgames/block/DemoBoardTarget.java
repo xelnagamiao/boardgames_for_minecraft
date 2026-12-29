@@ -1,6 +1,7 @@
 package cn.salasasa.boardgames.block;
 
 import cn.salasasa.boardgames.blockentity.DemoBoardBlockEntity;
+import cn.salasasa.boardgames.blockentity.LevelBoardIndex;
 import cn.salasasa.boardgames.engine.DemoBoardLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
@@ -16,26 +17,38 @@ public record DemoBoardTarget(BlockPos pos, double x, double y, double distance)
     private static final double PICK_PLANE = DemoBoardLayout.FACE_Z + 0.002;
 
     public static DemoBoardTarget pick(Player player, Vec3 direction) {
+        if (player == null || !WorldSpaceRay.isFinite(direction)) return null;
+        double dirLenSq = direction.lengthSqr();
+        if (dirLenSq < 1.0e-12) return null;
+        if (Math.abs(dirLenSq - 1.0) > 1.0e-6) direction = direction.normalize();
+
         Level level = player.level();
-        Vec3 eye = player.getEyePosition();
+        Vec3 eye = WorldSpaceRay.eyePosition(player, 1.0f);
         //? if >=1.20.5 {
-        double reach = player.blockInteractionRange();
+        double rawReach = player.blockInteractionRange();
         //?} else {
-        /*double reach = player.isCreative() ? 5.0 : 4.5;
+        /*double rawReach = player.isCreative() ? 5.0 : 4.5;
         *///?}
+        double reach = WorldSpaceRay.sanitizeReach(rawReach);
+        if (reach <= 0.0 || !LevelBoardIndex.hasDemoBoardNear(level, eye, reach + 3.0)) return null;
         var wall = level.clip(new ClipContext(eye, eye.add(direction.scale(reach)),
                 ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, player));
-        var furniture = FurnitureLayout.pickOverhang(level, eye, wall.getLocation());
-        if (furniture != null) wall = furniture;
         boolean blocked = wall.getType() != HitResult.Type.MISS;
-        double visible = blocked ? eye.distanceTo(wall.getLocation()) : reach;
+        double visible = blocked ? WorldSpaceRay.clampedHitDistance(level, eye, wall.getLocation(), reach) : reach;
+        var furniture = FurnitureLayout.pickOverhang(level, eye, eye.add(direction.scale(visible)));
+        if (furniture != null) {
+            wall = furniture;
+            blocked = true;
+            visible = WorldSpaceRay.clampedHitDistance(level, eye, furniture.getLocation(), visible);
+        }
         var checked = new HashSet<BlockPos>();
         DemoBoardTarget nearest = null;
         for (double step = 0; step < visible + 0.5; step += 0.5) {
             var at = BlockPos.containing(eye.add(direction.scale(Math.min(visible, step))));
             for (BlockPos candidate : BlockPos.betweenClosed(at.offset(-2, -2, -2), at.offset(2, 0, 2))) {
+                if (!level.isLoaded(candidate) || checked.contains(candidate)) continue;
                 var pos = candidate.immutable();
-                if (!checked.add(pos) || !level.isLoaded(pos)) continue;
+                checked.add(pos);
                 if (!(level.getBlockEntity(pos) instanceof DemoBoardBlockEntity board)) continue;
                 var hit = intersect(board, eye, direction);
                 double limit = blocked && !pos.equals(wall.getBlockPos()) ? visible + 0.001 : reach;

@@ -315,6 +315,7 @@ public class BoardSeatEntity extends Entity {
                 }
                 return;
             }
+            if (!level().isLoaded(tablePos)) return;
             if (!(level().getBlockEntity(tablePos) instanceof BoardGameBlockEntity be)) {
                 discard();
                 return;

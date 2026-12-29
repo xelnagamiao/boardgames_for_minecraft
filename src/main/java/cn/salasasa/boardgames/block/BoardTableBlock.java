@@ -264,7 +264,7 @@ public class BoardTableBlock extends BaseEntityBlock {
 
         if (!player.isShiftKeyDown() && be.findSeatOf(player.getUUID()) < 0) {
             Direction facing = state.getValue(FACING);
-            Vec3 rel = player.position().subtract(Vec3.atCenterOf(pos));
+            Vec3 rel = WorldSpaceRay.toWorld(level, player.position()).subtract(WorldSpaceRay.centerInWorld(level, pos));
             double dot = rel.x * facing.getStepX() + rel.z * facing.getStepZ();
             int preferredSide = dot >= 0 ? 0 : 1;
             boolean seated = be.trySitPlayer(serverPlayer, preferredSide);

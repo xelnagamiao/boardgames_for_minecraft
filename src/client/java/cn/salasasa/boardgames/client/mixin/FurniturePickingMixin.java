@@ -1,6 +1,7 @@
 package cn.salasasa.boardgames.client.mixin;
 
 import cn.salasasa.boardgames.block.FurnitureLayout;
+import cn.salasasa.boardgames.block.WorldSpaceRay;
 //? if >=26.1 {
 /*import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -41,9 +42,8 @@ abstract class FurniturePickingMixin {
         var vanilla = minecraft.hitResult;
         if (camera == null || player == null || vanilla == null) return;
         double blockReach = player.blockInteractionRange();
-        var start = camera.getEyePosition(partialTick);
-        double limit = vanilla.getType() == HitResult.Type.MISS ? blockReach
-                : Math.min(blockReach, start.distanceTo(vanilla.getLocation()) - 0.0001);
+        var start = WorldSpaceRay.eyePosition(camera, partialTick);
+        double limit = WorldSpaceRay.occlusionLimit(camera.level(), start, vanilla, blockReach);
         if (limit <= 0) return;
         var end = start.add(camera.getViewVector(partialTick).scale(limit));
         var hit = FurnitureLayout.pickOverhang(camera.level(), start, end);
@@ -59,9 +59,8 @@ abstract class FurniturePickingMixin {
         var vanilla = minecraft.hitResult;
         if (camera == null || player == null || vanilla == null) return;
         double blockReach = player.blockInteractionRange();
-        var start = camera.getEyePosition(partialTick);
-        double limit = vanilla.getType() == HitResult.Type.MISS ? blockReach
-                : Math.min(blockReach, start.distanceTo(vanilla.getLocation()) - 0.0001);
+        var start = WorldSpaceRay.eyePosition(camera, partialTick);
+        double limit = WorldSpaceRay.occlusionLimit(camera.level(), start, vanilla, blockReach);
         if (limit <= 0) return;
         var end = start.add(camera.getViewVector(partialTick).scale(limit));
         var hit = FurnitureLayout.pickOverhang(camera.level(), start, end);
@@ -72,10 +71,10 @@ abstract class FurniturePickingMixin {
             at = @At("RETURN"), cancellable = true)
     private void boardgames$pickOverhang(Entity camera, double blockReach, double entityReach, float partialTick,
                                          CallbackInfoReturnable<HitResult> callback) {
-        var start = camera.getEyePosition(partialTick);
         var vanilla = callback.getReturnValue();
-        double limit = vanilla.getType() == HitResult.Type.MISS ? blockReach
-                : Math.min(blockReach, start.distanceTo(vanilla.getLocation()) - 0.0001);
+        if (camera == null || vanilla == null) return;
+        var start = WorldSpaceRay.eyePosition(camera, partialTick);
+        double limit = WorldSpaceRay.occlusionLimit(camera.level(), start, vanilla, blockReach);
         if (limit <= 0) return;
         var end = start.add(camera.getViewVector(partialTick).scale(limit));
         var hit = FurnitureLayout.pickOverhang(camera.level(), start, end);
@@ -91,9 +90,8 @@ abstract class FurniturePickingMixin {
         var vanilla = minecraft.hitResult;
         if (camera == null || player == null || vanilla == null) return;
         double blockReach = player.isCreative() ? 5.0 : 4.5;
-        var start = camera.getEyePosition(partialTick);
-        double limit = vanilla.getType() == HitResult.Type.MISS ? blockReach
-                : Math.min(blockReach, start.distanceTo(vanilla.getLocation()) - 0.0001);
+        var start = WorldSpaceRay.eyePosition(camera, partialTick);
+        double limit = WorldSpaceRay.occlusionLimit(camera.level(), start, vanilla, blockReach);
         if (limit <= 0) return;
         var end = start.add(camera.getViewVector(partialTick).scale(limit));
         var hit = FurnitureLayout.pickOverhang(camera.level(), start, end);
