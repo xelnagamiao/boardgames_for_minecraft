@@ -92,6 +92,9 @@ tasks.processResources {
             if (f.name == "boardgames_for_minecraft.mixins.json" && !next.contains("\"refmap\"")) {
                 next = next.replace("\"injectors\"", "\"refmap\": \"boardgames_for_minecraft.refmap.json\",\n  \"injectors\"")
             }
+            if (f.name == "boardgames_furniture.mixins.json" && !next.contains("\"refmap\"")) {
+                next = next.replace("\"injectors\"", "\"refmap\": \"boardgames_furniture.refmap.json\",\n  \"injectors\"")
+            }
             if (next != orig) f.writeText(next, Charsets.UTF_8)
         }
         // 1.20.1 uses plural data pack directories
